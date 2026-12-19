@@ -79,7 +79,8 @@ class _HomeShellState extends State<HomeShell> {
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant),
+                      ?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
               ),
             ],
