@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'models.dart';
 
 enum AppLang { bn, en }
@@ -292,9 +294,25 @@ class L {
       'ছাত্রের পড়াশোনা, আচরণ আর খুঁটিনাটি এক জায়গায় রাখার জন্য একটি সম্পূর্ণ অফলাইন অ্যাপ। কোনো লগইন নেই, সার্ভারে কিছু যায় না। সব তথ্য শুধু আপনার ডিভাইসে থাকে।',
       'A completely offline app for keeping a student’s studies, behaviour and details in one place. No login, nothing sent to a server, everything stays on your device.');
   String get version => t('সংস্করণ', 'Version');
-  String get webFooter => t(
-      'সব তথ্য শুধু আপনার ব্রাউজারে জমা থাকে, কোথাও পাঠানো হয় না। তাই অন্য কারও দেখা পেজে সত্যিকারের ছাত্রের নাম না লেখাই ভালো।',
-      'Everything is kept only in your browser and never sent anywhere. So avoid real student names on a page anyone else can open.');
+  /// The one line where the app makes a promise about his students' data, so
+  /// it says what is true where he is reading it: a browser tab or his phone.
+  String get webFooter => kIsWeb
+      ? t(
+          'সব তথ্য শুধু আপনার ব্রাউজারে জমা থাকে, কোথাও পাঠানো হয় না। তাই অন্য কারও দেখা পেজে সত্যিকারের ছাত্রের নাম না লেখাই ভালো।',
+          'Everything is kept only in your browser and never sent anywhere. So avoid real student names on a page anyone else can open.')
+      : t('সব তথ্য শুধু এই ফোনে জমা থাকে, কোথাও পাঠানো হয় না।',
+          'Everything is kept only on this phone and never sent anywhere.');
+
+  String get undoRestore => t('আগের তথ্য ফিরিয়ে আনুন', 'Bring back the previous data');
+  String undoRestoreSub(String when) => t(
+      'সর্বশেষ ফেরানোর আগে যা ছিল ($when)', 'What was here before the last restore ($when)');
+  String get undoRestoreTitle => t('আগের তথ্য ফিরিয়ে আনবেন?', 'Bring back the previous data?');
+  String get undoRestoreBody => t(
+      'এখন যা আছে তার জায়গায় শেষ ফেরানোর আগের তথ্য বসবে। এখনকার তথ্য আর থাকবে না, তাই দরকার হলে আগে ব্যাকআপ রাখুন।',
+      'This replaces what is here now with the data from before the last restore. What is here now will be gone, so make a backup first if you need it.');
+  String get undoRestoreYes => t('ফিরিয়ে আনুন', 'Bring it back');
+  String get undoRestoreDone =>
+      t('আগের তথ্য ফিরিয়ে আনা হয়েছে।', 'The previous data is back.');
   String get storageBlocked => t(
       'এই পেজের ভেতরে ব্রাউজার স্টোরেজ বন্ধ আছে, তাই লেখা নিজে থেকে সেভ হবে না। কাজ চালিয়ে যেতে পারবেন, কিন্তু শেষে অবশ্যই ব্যাকআপ ফাইল নামিয়ে রাখুন। পেজটি নতুন ট্যাবে খুললে সাধারণত সেভ কাজ করে।',
       'Browser storage is blocked inside this page, so entries will not save by themselves. You can keep working, but download a backup file before you leave. Opening the page in a new tab usually lets saving work.');

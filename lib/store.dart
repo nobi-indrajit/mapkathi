@@ -19,6 +19,12 @@ class AppStore extends ChangeNotifier {
   /// or backup from before this existed loads with an empty log.
   final List<ReportSend> reportLog = [];
 
+  /// The data that a restore replaced, kept so a mistaken restore is one tap
+  /// away from being undone. One point only, the most recent; it never goes
+  /// into a backup file, since it is history, not his data.
+  Map<String, dynamic>? restorePoint;
+  DateTime? restorePointAt;
+
   L get l => L(lang);
   bool ready = false;
   bool storageAvailable = true;
@@ -63,14 +69,23 @@ class AppStore extends ChangeNotifier {
         .whereType<Map>()
         .map((e) => ReportSend.fromJson(Map<String, dynamic>.from(e)))
         .toList();
-    final t = asStr(j['theme'], 'system');
-    final nextTheme = ThemeMode.values.firstWhere((m) => m.name == t,
-        orElse: () => ThemeMode.system);
-    final lg = asStr(j['lang'], 'bn');
-    final nextLang = lg == 'en' ? AppLang.en : AppLang.bn;
+    // A file that carries no theme or language (an older backup) leaves his
+    // appearance and language exactly as they are: restoring data must not
+    // quietly change how the app looks or speaks.
+    final t = j['theme'];
+    final nextTheme = t is! String
+        ? themeMode
+        : ThemeMode.values.firstWhere((m) => m.name == t,
+            orElse: () => themeMode);
+    final lg = j['lang'];
+    final nextLang = lg is! String ? lang : (lg == 'en' ? AppLang.en : AppLang.bn);
     // Additive: files written before this field existed simply have none.
     final lb = j['lastBackupAt'];
     final nextLastBackup = lb is String ? DateTime.tryParse(lb) : null;
+    final rp = j['restorePoint'];
+    final nextRestorePoint = rp is Map ? Map<String, dynamic>.from(rp) : null;
+    final rpa = j['restorePointAt'];
+    final nextRestoreAt = rpa is String ? DateTime.tryParse(rpa) : null;
 
     // Nothing can throw from here on, so the swap is all-or-nothing.
     students
@@ -85,21 +100,41 @@ class AppStore extends ChangeNotifier {
     themeMode = nextTheme;
     lang = nextLang;
     lastBackupAt = nextLastBackup;
+    restorePoint = nextRestorePoint;
+    restorePointAt = nextRestoreAt;
   }
 
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson({bool forBackup = false}) => {
         'app': 'mapkathi',
         'version': 1,
         'savedAt': DateTime.now().toIso8601String(),
         'theme': themeMode.name,
         'lang': lang.name,
         'lastBackupAt': lastBackupAt?.toIso8601String(),
+        if (!forBackup) 'restorePoint': restorePoint,
+        if (!forBackup) 'restorePointAt': restorePointAt?.toIso8601String(),
         'reportLog': reportLog.map((e) => e.toJson()).toList(),
         'batches': batches.map((b) => b.toJson()).toList(),
         'students': students.map((s) => s.toJson()).toList(),
       };
 
-  String exportJson() => const JsonEncoder.withIndent('  ').convert(toJson());
+  /// Just his data, no appearance and no restore point: what an undo needs to
+  /// put back, and what a backup file carries.
+  Map<String, dynamic> _dataSnapshot() => {
+        'app': 'mapkathi',
+        'version': 1,
+        'savedAt': DateTime.now().toIso8601String(),
+        'lastBackupAt': lastBackupAt?.toIso8601String(),
+        'reportLog': reportLog.map((e) => e.toJson()).toList(),
+        'batches': batches.map((b) => b.toJson()).toList(),
+        'students': students.map((s) => s.toJson()).toList(),
+      };
+
+  bool get hasData =>
+      students.isNotEmpty || batches.isNotEmpty || reportLog.isNotEmpty;
+
+  String exportJson() =>
+      const JsonEncoder.withIndent('  ').convert(toJson(forBackup: true));
 
   String backupFileName() {
     final d = DateTime.now();
@@ -108,7 +143,8 @@ class AppStore extends ChangeNotifier {
   }
 
   Future<void> persist() async {
-    await Storage.write(exportJson());
+    // The saved document keeps the restore point; a backup file does not.
+    await Storage.write(const JsonEncoder.withIndent('  ').convert(toJson()));
     notifyListeners();
   }
 
@@ -248,6 +284,10 @@ class AppStore extends ChangeNotifier {
     } catch (_) {
       return 'failed';
     }
+    // Whatever is here now is kept first, so a restore he did not mean is one
+    // tap from being undone. Nothing to keep on a fresh app.
+    final snapshot = hasData ? _dataSnapshot() : null;
+    final at = DateTime.now();
     try {
       _load(raw);
     } on FormatException {
@@ -255,8 +295,26 @@ class AppStore extends ChangeNotifier {
     } catch (_) {
       return 'failed';
     }
+    restorePoint = snapshot;
+    restorePointAt = snapshot == null ? null : at;
     await persist();
     return 'ok';
+  }
+
+  /// Puts back what the last restore replaced. Returns false when there is
+  /// nothing to put back.
+  Future<bool> undoRestore() async {
+    final rp = restorePoint;
+    if (rp == null) return false;
+    restorePoint = null;
+    restorePointAt = null;
+    try {
+      _load(jsonEncode(rp));
+    } catch (_) {
+      return false;
+    }
+    await persist();
+    return true;
   }
 
   Future<void> clearAll() async {

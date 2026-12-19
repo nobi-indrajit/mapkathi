@@ -135,6 +135,44 @@ class SettingsScreen extends StatelessWidget {
                       .showSnackBar(SnackBar(content: Text(message)));
                 },
               ),
+              // Only there when there is something to put back, so the screen
+              // never offers an undo that does nothing.
+              if (store.restorePoint != null) ...[
+                const Divider(),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading:
+                      Icon(Icons.history_rounded, color: scheme.secondary),
+                  title: Text(l.undoRestore),
+                  subtitle: Text(l.undoRestoreSub(
+                      store.restorePointAt == null
+                          ? ''
+                          : l.shortDate(store.restorePointAt!))),
+                  onTap: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: Text(l.undoRestoreTitle),
+                        content: Text(l.undoRestoreBody),
+                        actions: [
+                          TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: Text(l.no)),
+                          FilledButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: Text(l.undoRestoreYes)),
+                        ],
+                      ),
+                    );
+                    if (ok != true) return;
+                    final done = await store.undoRestore();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(
+                            done ? l.undoRestoreDone : l.restoreFailed)));
+                  },
+                ),
+              ],
             ],
           ),
         ),
