@@ -140,10 +140,16 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                         : student.absenceCount > 0
                             ? l.absencesCount(student.absenceCount)
                             : l.t('এখনও নেই', 'None yet')),
-                _kv(context, l.weakTopicCount,
-                    '${l.n(student.weakTopics.length)}${l.topicCountSuffix}'),
-                _kv(context, l.strongTopicCount,
-                    '${l.n(student.strongTopics.length)}${l.topicCountSuffix}'),
+                // "০টি" claims a measured none. With no topics at all nothing
+                // was ever measured, and the card below already says what to
+                // add, so the two counts stay away until there is something
+                // to count.
+                if (student.allTopics.isNotEmpty) ...[
+                  _kv(context, l.weakTopicCount,
+                      '${l.n(student.weakTopics.length)}${l.topicCountSuffix}'),
+                  _kv(context, l.strongTopicCount,
+                      '${l.n(student.strongTopics.length)}${l.topicCountSuffix}'),
+                ],
                 if (behaviour.length > 1) ...[
                   const SizedBox(height: 14),
                   Text(l.behaviourTrend,
