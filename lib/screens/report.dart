@@ -113,18 +113,25 @@ String buildParentReport(Student s, String batchName, L l,
   // a fact, not a judgement, so it sits here rather than under "needs attention".
   final behaviour = <String>[];
   if (absences > 0) {
-    if (window.length == 1) {
-      behaviour.add(bn
-          ? '• শেষ ক্লাসে উপস্থিত ছিলেন না।'
-          : '• Was not present in the last class.');
-    } else if (absences == window.length) {
-      behaviour.add(bn
-          ? '• শেষ ${l.n(window.length)} ক্লাসের কোনোটিতেই উপস্থিত ছিলেন না।'
-          : '• Was not present in any of the last ${window.length} classes.');
+    // A count tells a parent how many; the dates tell them which days, which is
+    // what they actually want. Short form, the same as every other date in a
+    // report, and never more than three plus the rest counted.
+    String dayMonth(DateTime d) =>
+        '${l.n(d.day.toString().padLeft(2, '0'))}/${l.n(d.month.toString().padLeft(2, '0'))}';
+    final absentDays = window.where((e) => !e.present).map((e) => e.date).toList();
+    final shownDays = absentDays.take(3).map(dayMonth).toList();
+    final rest = absentDays.length - shownDays.length;
+    final joined = shownDays.length == 1
+        ? shownDays.first
+        : '${shownDays.sublist(0, shownDays.length - 1).join(', ')} ও ${shownDays.last}';
+    if (bn) {
+      behaviour.add(rest > 0
+          ? '• $joined তারিখে ক্লাসে উপস্থিত ছিলেন না, আরও ${l.n(rest)} দিন অনুপস্থিত ছিলেন।'
+          : '• $joined তারিখে ক্লাসে উপস্থিত ছিলেন না।');
     } else {
-      behaviour.add(bn
-          ? '• শেষ ${l.n(window.length)} ক্লাসের মধ্যে ${l.n(absences)} ক্লাসে উপস্থিত ছিলেন না।'
-          : '• Was not present in $absences of the last ${window.length} classes.');
+      behaviour.add(rest > 0
+          ? '• Was not present on $joined, and absent on $rest more ${rest == 1 ? 'day' : 'days'}.'
+          : '• Was not present on $joined.');
     }
   }
   if (rated.isEmpty) {
@@ -203,7 +210,10 @@ String buildParentReport(Student s, String batchName, L l,
       ? 'কোনো কিছু নিয়ে কথা বলতে চাইলে নির্দ্বিধায় জানাবেন।'
       : 'Please do get in touch if you would like to talk about any of this.');
   b.writeln(bn ? '— মাপকাঠি' : '— Mapkathi');
-  return b.toString();
+  // A dropped section leaves its blank line behind, which reads as something
+  // that failed to load. Keep one blank line between what is there.
+  final text = b.toString().replaceAll(RegExp(r'\n{3,}'), '\n\n').trimRight();
+  return '$text\n';
 }
 
 class ReportScreen extends StatefulWidget {
