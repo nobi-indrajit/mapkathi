@@ -58,6 +58,6 @@ Color attentionColor(int score) {
 
 String attentionLabel(int score) {
   if (score >= 55) return 'এখনই নজর দরকার';
-  if (score >= 30) return 'নজর রাখা ভালো';
+  if (score >= 30) return 'নজর দরকার';
   return 'ভালো চলছে';
 }
