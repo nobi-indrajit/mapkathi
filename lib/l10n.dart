@@ -187,6 +187,13 @@ class L {
   String get makeReport => t('অভিভাবকের রিপোর্ট তৈরি করুন', 'Create the parent report');
   String get reportHint => t('লেখাটা ইচ্ছেমতো বদলাতে পারেন, তারপর কপি বা শেয়ার করুন।',
       'Edit the text however you like, then copy or share it.');
+  String get reportShort => t('সংক্ষিপ্ত', 'Short');
+  String get reportMedium => t('৫টি পয়েন্ট', '5 points');
+  String get reportFull => t('সব', 'All');
+  String get sendWhatsApp => t('WhatsApp-এ পাঠান', 'Send on WhatsApp');
+  String get whatsappFailed =>
+      t('WhatsApp খোলা গেল না। লেখাটা কপি করে WhatsApp-এ পেস্ট করুন।',
+          'WhatsApp did not open. Copy the text and paste it in WhatsApp.');
   String get copy => t('কপি করুন', 'Copy');
   String get share => t('শেয়ার', 'Share');
   String get copied => t('কপি হয়েছে। WhatsApp-এ পেস্ট করুন।', 'Copied. Paste it into WhatsApp.');

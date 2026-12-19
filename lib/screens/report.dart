@@ -1,13 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n.dart';
 import '../models.dart';
 import '../store.dart';
 import '../widgets.dart';
 
-String buildParentReport(Student s, String batchName, L l) {
+/// How much of the record goes into the report. A parent reading on WhatsApp
+/// gets three points; a longer version is there when he wants to say more.
+enum ReportLength { short, medium, full }
+
+int _cap(ReportLength length) => switch (length) {
+      ReportLength.short => 3,
+      ReportLength.medium => 5,
+      ReportLength.full => 99,
+    };
+
+String buildParentReport(Student s, String batchName, L l,
+    {ReportLength length = ReportLength.medium}) {
+  final cap = _cap(length);
   final b = StringBuffer();
   final bn = l.isBn;
   b.writeln(bn
@@ -26,8 +39,8 @@ String buildParentReport(Student s, String batchName, L l) {
   b.writeln();
 
   final strongSubjects =
-      s.subjects.where((x) => x.strength >= 4).map((x) => x.name).toList();
-  final strongTopics = s.strongTopics.map((t) => t.name).toList();
+      s.subjects.where((x) => x.strength >= 4).map((x) => x.name).take(cap).toList();
+  final strongTopics = s.strongTopics.map((t) => t.name).take(cap).toList();
   b.writeln(bn ? 'ভালো দিক:' : 'Doing well:');
   if (strongSubjects.isNotEmpty) {
     b.writeln(bn
@@ -36,8 +49,8 @@ String buildParentReport(Student s, String batchName, L l) {
   }
   if (strongTopics.isNotEmpty) {
     b.writeln(bn
-        ? '• ${strongTopics.take(4).join(', ')} — এই টপিকগুলোতে আত্মবিশ্বাস ভালো।'
-        : '• Confident on ${strongTopics.take(4).join(', ')}.');
+        ? '• ${strongTopics.join(', ')} — এই টপিকগুলোতে আত্মবিশ্বাস ভালো।'
+        : '• Confident on ${strongTopics.join(', ')}.');
   }
   if (s.behaviour.isNotEmpty) {
     final recent = s.recentBehaviour;
@@ -45,7 +58,7 @@ String buildParentReport(Student s, String batchName, L l) {
     if (good > 0) {
       b.writeln(bn
           ? '• শেষ ${l.n(recent.length)} ক্লাসের মধ্যে ${l.n(good)} দিনে আচরণ খুব ভালো ছিল।'
-          : '• Behave very well in $good of the last ${recent.length} classes.');
+          : '• Behave very well in $good of the last ${recent.length == 1 ? 'class' : '${recent.length} classes'}.');
     }
   }
   if (strongSubjects.isEmpty && strongTopics.isEmpty && s.behaviour.isEmpty) {
@@ -57,14 +70,14 @@ String buildParentReport(Student s, String batchName, L l) {
 
   b.writeln(bn ? 'আরও মনোযোগ দরকার:' : 'Needs more attention:');
   final weakSubjects =
-      s.subjects.where((x) => x.strength <= 2).map((x) => x.name).toList();
+      s.subjects.where((x) => x.strength <= 2).map((x) => x.name).take(cap).toList();
   if (weakSubjects.isNotEmpty) {
     b.writeln(bn
         ? '• ${weakSubjects.join(', ')} বিষয়ে একটু বেশি সময় দিতে হবে।'
         : '• ${weakSubjects.join(', ')} needs a little more time.');
   }
   if (s.weakTopics.isNotEmpty) {
-    final names = s.weakTopics.take(4).map((t) => t.name).join(', ');
+    final names = s.weakTopics.take(cap).map((t) => t.name).join(', ');
     b.writeln(bn
         ? '• $names — এখানে বারবার আটকে যাচ্ছে।'
         : '• Keeps getting stuck on $names.');
@@ -106,7 +119,7 @@ String buildParentReport(Student s, String batchName, L l) {
         recent.map(pick).reduce((a, c) => a + c) / recent.length;
     b.writeln(bn
         ? 'আচরণ (শেষ ${l.n(recent.length)} ক্লাসের গড়, ৫-এ):'
-        : 'Behaviour (average of the last ${recent.length} classes, out of 5):');
+        : 'Behaviour (average of the last ${recent.length == 1 ? 'class' : '${recent.length} classes'}, out of 5):');
     b.writeln('• ${l.punctuality}: ${l.fixed(avg((e) => e.punctuality))}');
     b.writeln('• ${l.attention}: ${l.fixed(avg((e) => e.attention))}');
     b.writeln('• ${l.homework}: ${l.fixed(avg((e) => e.homework))}');
@@ -153,11 +166,39 @@ class ReportScreen extends StatefulWidget {
 class _ReportScreenState extends State<ReportScreen> {
   TextEditingController? _controller;
   AppLang? _builtFor;
+  ReportLength _length = ReportLength.medium;
+
+  String _generate(AppStore store, Student? student) => student == null
+      ? ''
+      : buildParentReport(
+          student, store.batchName(student.batchId, store.l), store.l,
+          length: _length);
 
   @override
   void dispose() {
     _controller?.dispose();
     super.dispose();
+  }
+
+  /// Opens WhatsApp with the report already in the message box, addressed to
+  /// the guardian's number when one is saved.
+  Future<void> _sendWhatsApp(Student student) async {
+    var digits = student.guardianPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length == 10) digits = '91$digits';
+    final text = Uri.encodeComponent(_controller!.text);
+    final uri = Uri.parse(digits.isEmpty
+        ? 'https://wa.me/?text=$text'
+        : 'https://wa.me/$digits?text=$text');
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppScope.of(context).l.whatsappFailed)));
+    }
   }
 
   @override
@@ -167,9 +208,7 @@ class _ReportScreenState extends State<ReportScreen> {
     final student = store.students.where((e) => e.id == widget.studentId).firstOrNull;
     if (_controller == null || _builtFor != l.lang) {
       _controller?.dispose();
-      _controller = TextEditingController(
-        text: student == null ? '' : buildParentReport(student, store.batchName(student.batchId, l), l),
-      );
+      _controller = TextEditingController(text: _generate(store, student));
       _builtFor = l.lang;
     }
     return Scaffold(
@@ -180,6 +219,20 @@ class _ReportScreenState extends State<ReportScreen> {
           Text(l.reportHint,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 12),
+          SegmentedButton<ReportLength>(
+            segments: [
+              ButtonSegment(value: ReportLength.short, label: Text(l.reportShort)),
+              ButtonSegment(value: ReportLength.medium, label: Text(l.reportMedium)),
+              ButtonSegment(value: ReportLength.full, label: Text(l.reportFull)),
+            ],
+            selected: {_length},
+            showSelectedIcon: false,
+            onSelectionChanged: (v) => setState(() {
+              _length = v.first;
+              _controller!.text = _generate(store, student);
+            }),
+          ),
           const SizedBox(height: 12),
           SoftCard(
             padding: const EdgeInsets.all(14),
@@ -214,6 +267,15 @@ class _ReportScreenState extends State<ReportScreen> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: student == null ? null : () => _sendWhatsApp(student),
+              icon: const Icon(Icons.chat_rounded, size: 18),
+              label: Text(l.sendWhatsApp),
+            ),
           ),
         ],
       ),
