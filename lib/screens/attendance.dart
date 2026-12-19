@@ -194,16 +194,19 @@ class AttendanceScreen extends StatelessWidget {
 
     final wasPresent = entry.present;
     final wasRatings = [entry.punctuality, entry.attention, entry.homework, entry.discipline];
-    entry.present = !wasPresent;
-    if (entry.present &&
-        wasRatings.every((r) => r == 1)) {
-      // An absence carries no rating of its own; give it the register's default
-      // rather than letting the absence's 1s read as a bad score.
-      entry.punctuality = 4;
-      entry.attention = 4;
-      entry.homework = 4;
-      entry.discipline = 4;
+    if (!wasPresent) {
+      // Absent -> no entry. A day with no entry counts as present, so this is
+      // how a cell gets back to grey: the stray absence is removed, not turned
+      // into a present with a made-up rating.
+      s.behaviour.removeWhere((e) => e.id == entry.id);
+      await store.persist();
+      _say(messenger, l, '${s.name} — ${l.present}', () async {
+        s.behaviour.add(entry);
+        await store.persist();
+      });
+      return;
     }
+    entry.present = !wasPresent;
     await store.persist();
     _say(messenger, l, '${s.name} — ${entry.present ? l.present : l.absent}', () async {
       entry.present = wasPresent;
