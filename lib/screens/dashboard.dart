@@ -187,8 +187,8 @@ class _AttentionTile extends StatelessWidget {
                         .bodySmall
                         ?.copyWith(color: scheme.onSurfaceVariant)),
                 const SizedBox(height: 8),
-                Pill(attentionLabel(l, student.attention),
-                    color: attentionColor(student.attention)),
+                Pill(studentAttentionLabel(l, student),
+                    color: studentAttentionColor(student)),
               ],
             ),
           ),

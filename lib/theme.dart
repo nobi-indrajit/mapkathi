@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'l10n.dart';
+import 'models.dart';
 
 const Color kSeed = Color(0xFF2F6F5E);
 
@@ -74,3 +75,12 @@ String attentionLabel(L l, int score) {
   if (score >= 30) return l.attentionSoon;
   return l.goingWell;
 }
+
+/// What we can honestly say about a student right now. A name with nothing
+/// written about it gets no verdict at all — "good going" would be a claim
+/// the app cannot back up.
+String studentAttentionLabel(L l, Student s) =>
+    s.hasEvidence ? attentionLabel(l, s.attention) : l.noEntryYet;
+
+Color studentAttentionColor(Student s) =>
+    s.hasEvidence ? attentionColor(s.attention) : const Color(0xFF6B7A75);

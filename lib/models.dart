@@ -309,6 +309,10 @@ class Student {
     return list.first;
   }
 
+  /// Whether there is anything recorded to judge this student by. Without
+  /// evidence the app should stay quiet rather than call it either way.
+  bool get hasEvidence => presentBehaviour.isNotEmpty || allTopics.isNotEmpty;
+
   /// 0..100 — how much attention this student needs right now.
   /// Built as "100 minus health", so a single bad dimension (a topic he keeps
   /// getting wrong, or punctuality slipping) can raise it on its own.

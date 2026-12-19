@@ -106,8 +106,8 @@ class BatchDetailScreen extends StatelessWidget {
                         if (s.absentLastEntry)
                           Pill(l.absent, color: const Color(0xFFD04B4B))
                         else
-                          Pill(attentionLabel(l, s.attention),
-                              color: attentionColor(s.attention)),
+                          Pill(studentAttentionLabel(l, s),
+                              color: studentAttentionColor(s)),
                       ],
                     ),
                   ),

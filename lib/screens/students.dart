@@ -160,8 +160,6 @@ class _StudentsScreenState extends State<StudentsScreen> {
                               [
                                 if (s.className.isNotEmpty) s.className,
                                 store.batchName(s.batchId, l),
-                                if (s.subjects.isNotEmpty)
-                                  '${l.subject} ${l.n(s.subjects.length)}',
                                 if (s.behaviour.isNotEmpty)
                                   '${l.latestEntry} ${l.shortDate(s.behaviourSorted.first.date)}',
                               ].join(' • '),
@@ -179,8 +177,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
                               children: [
                                 if (s.absentLastEntry)
                                   Pill(l.absent, color: const Color(0xFFD04B4B)),
-                                Pill(attentionLabel(l, s.attention),
-                                    color: attentionColor(s.attention)),
+                                Pill(studentAttentionLabel(l, s),
+                                    color: studentAttentionColor(s)),
                               ],
                             ),
                           ],

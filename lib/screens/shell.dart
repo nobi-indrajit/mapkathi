@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n.dart';
 import '../store.dart';
+import '../tokens.dart';
 import 'batches.dart';
 import 'dashboard.dart';
 import 'settings.dart';
@@ -67,8 +68,16 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
+              // The notice sits under a hairline so a list that is mid-scroll
+              // reads as clipped by the edge, not as sliding under the notice.
+              Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant.withOpacity(0.6)),
+                  ),
+                ),
+                padding: const EdgeInsets.fromLTRB(24, Sp.sm, 24, Sp.sm),
                 child: Text(
                   l.webFooter,
                   textAlign: TextAlign.center,
