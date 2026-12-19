@@ -24,6 +24,10 @@ class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
   final Map<String, _Row> _rows = {};
   bool _saving = false;
 
+  /// False until he touches a row, so an untouched screen never reads like a
+  /// finished register.
+  bool _touched = false;
+
   @override
   void initState() {
     super.initState();
@@ -179,8 +183,10 @@ class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
                                       ButtonSegment(value: false, label: Text(l.absent)),
                                     ],
                                     selected: {row.present},
-                                    onSelectionChanged: (v) =>
-                                        setState(() => row.present = v.first),
+                                    onSelectionChanged: (v) => setState(() {
+                                      row.present = v.first;
+                                      _touched = true;
+                                    }),
                                   ),
                                 ],
                               ),
@@ -200,7 +206,10 @@ class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
                                         padding: EdgeInsets.zero,
                                         constraints: const BoxConstraints(
                                             minWidth: 32, minHeight: 32),
-                                        onPressed: () => setState(() => row.rating = star),
+                                        onPressed: () => setState(() {
+                                          row.rating = star;
+                                          _touched = true;
+                                        }),
                                         icon: Icon(
                                           star <= row.rating
                                               ? Icons.circle_rounded
@@ -229,19 +238,28 @@ class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
           child: Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('${l.present}: ${l.n(presentCount)}',
-                        style: Theme.of(context).textTheme.bodySmall),
-                    Text('${l.absent}: ${l.n(absentCount)}',
+                child: _touched
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(l.markedCount(l.present, presentCount),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.w600)),
+                          Text(l.markedCount(l.absent, absentCount),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant)),
+                        ],
+                      )
+                    : Text(l.noneMarked,
                         style: Theme.of(context)
                             .textTheme
                             .bodySmall
                             ?.copyWith(color: scheme.onSurfaceVariant)),
-                  ],
-                ),
               ),
               FilledButton.icon(
                 onPressed: _saving || students.isEmpty ? null : () => _save(store, l),

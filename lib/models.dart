@@ -316,6 +316,9 @@ class Student {
     // Weighted over whichever evidence exists, so a student with strong
     // subjects but no behaviour log yet is not painted red, and a new name
     // with nothing written about it stays neutral.
+    // Subject strength alone, with no behaviour and no topics, is not enough
+    // evidence to put someone on the attention list.
+    if (presentBehaviour.isEmpty && allTopics.isEmpty) return 20;
     final parts = <List<double>>[];
     if (presentBehaviour.isNotEmpty) {
       final recent = recentBehaviour;

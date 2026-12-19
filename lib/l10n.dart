@@ -256,6 +256,15 @@ class L {
       'Deleting $name moves its $count ${count == 1 ? 'student' : 'students'} to "No batch". Their records are not deleted.');
   String get subjectOptional => t('বিষয়', 'Subject');
 
+  String get sortBy => t('সাজান', 'Sort');
+  String get byName => t('নাম', 'Name');
+  String get byBatch => t('ব্যাচ', 'Batch');
+  String get byAttention => t('নজর', 'Attention');
+  String get batchStudents => t('ব্যাচের ছাত্রছাত্রী', 'Students in this batch');
+  String get latestEntry => t('শেষ এন্ট্রি', 'Last entry');
+  String get noEntryYet => t('এখনও এন্ট্রি নেই', 'No entry yet');
+  String get batchDetails => t('ব্যাচের তথ্য', 'Batch details');
+
   String get dailyMarking => t('আজকের হাজিরা', 'Daily marking');
   String get dailyMarkingSub => t('এক ট্যাপে সবার উপস্থিতি আর রেটিং', 'Attendance and a rating for everyone in one go');
   String get present => t('এসেছে', 'Present');
@@ -273,4 +282,7 @@ class L {
       'অনুপস্থিত ${n(count)} দিন',
       'Absent $count ${count == 1 ? 'day' : 'days'}');
   String get markToday => t('আজকের হাজিরা নিন', "Mark today's class");
+  String get noneMarked => t('কাউকে এখনও মার্ক করা হয়নি', 'Nobody marked yet');
+  String markedCount(String label, int count) =>
+      t('$label: ${n(count)} জন', '$label: $count');
 }

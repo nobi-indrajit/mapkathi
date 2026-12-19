@@ -13,9 +13,12 @@ class StudentsScreen extends StatefulWidget {
   State<StudentsScreen> createState() => _StudentsScreenState();
 }
 
+enum _Sort { attention, name, batch }
+
 class _StudentsScreenState extends State<StudentsScreen> {
   String _query = '';
   String _batchFilter = '';
+  _Sort _sort = _Sort.attention;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +36,20 @@ class _StudentsScreenState extends State<StudentsScreen> {
     if (_batchFilter.isNotEmpty) {
       list = list.where((s) => s.batchId == _batchFilter).toList();
     }
-    list.sort((a, b) => b.attention.compareTo(a.attention));
+    switch (_sort) {
+      case _Sort.attention:
+        list.sort((a, b) => b.attention.compareTo(a.attention));
+        break;
+      case _Sort.name:
+        list.sort((a, b) => a.name.compareTo(b.name));
+        break;
+      case _Sort.batch:
+        list.sort((a, b) {
+          final byBatch = store.batchName(a.batchId, l).compareTo(store.batchName(b.batchId, l));
+          return byBatch != 0 ? byBatch : a.name.compareTo(b.name);
+        });
+        break;
+    }
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
@@ -47,6 +63,18 @@ class _StudentsScreenState extends State<StudentsScreen> {
                       .headlineSmall
                       ?.copyWith(fontWeight: FontWeight.w700)),
             ),
+            PopupMenuButton<_Sort>(
+              tooltip: l.sortBy,
+              icon: const Icon(Icons.sort_rounded),
+              initialValue: _sort,
+              onSelected: (v) => setState(() => _sort = v),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: _Sort.attention, child: Text(l.byAttention)),
+                PopupMenuItem(value: _Sort.name, child: Text(l.byName)),
+                PopupMenuItem(value: _Sort.batch, child: Text(l.byBatch)),
+              ],
+            ),
+            const SizedBox(width: 6),
             FilledButton.tonalIcon(
               onPressed: () => openStudentEditor(context),
               icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),

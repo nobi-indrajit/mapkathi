@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../store.dart';
 import '../widgets.dart';
+import 'batch_detail.dart';
 
 class BatchesScreen extends StatelessWidget {
   const BatchesScreen({super.key});
@@ -47,7 +48,8 @@ class BatchesScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: SoftCard(
                 padding: const EdgeInsets.all(14),
-                onTap: () => _edit(context, b),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => BatchDetailScreen(batchId: b.id))),
                 child: Row(
                   children: [
                     CircleAvatar(
@@ -80,6 +82,11 @@ class BatchesScreen extends StatelessWidget {
                           ),
                         ],
                       ),
+                    ),
+                    IconButton(
+                      tooltip: l.edit,
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => _edit(context, b),
                     ),
                     IconButton(
                       icon: const Icon(Icons.delete_outline_rounded),
