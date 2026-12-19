@@ -212,7 +212,7 @@ class L {
   String get edit => t('সম্পাদনা', 'Edit');
   String get deleteStudent => t('ছাত্র মুছে ফেলুন', 'Delete student');
   String deleteStudentConfirm(String name) => t(
-      '$name-এর সব তথ্য, নোট আর রেকর্ড মুছে যাবে।',
+      '${bnGenitive(name)} সব তথ্য, নোট আর রেকর্ড মুছে যাবে।',
       'All of $name’s details, notes and records will be deleted.');
   String get deleteStudentTitle => t('ছাত্র মুছে ফেলবেন?', 'Delete this student?');
 
@@ -371,4 +371,15 @@ class L {
   String get noneMarked => t('কাউকে এখনও মার্ক করা হয়নি', 'Nobody marked yet');
   String markedCount(String label, int count) =>
       t('$label: ${n(count)} জন', '$label: $count');
+}
+
+/// Bengali genitive. The suffix joins the name: after a vowel or a vowel sign
+/// it is র (দের, সীতার), otherwise ের (রাহুলের). Names are written with it far
+/// more often than without, so a hyphenated "-এর" reads wrong every time.
+String bnGenitive(String name) {
+  final trimmed = name.trim();
+  if (trimmed.isEmpty) return name;
+  const vowels = 'অআইঈউঊঋএঐওঔািীুূৃেৈোৌ';
+  final last = String.fromCharCode(trimmed.runes.last);
+  return vowels.contains(last) ? '$trimmedর' : '$trimmedের';
 }

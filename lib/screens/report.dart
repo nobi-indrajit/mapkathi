@@ -35,7 +35,7 @@ String buildParentReport(Student s, String batchName, L l,
   b.writeln(meta.join('  |  '));
   b.writeln();
   b.writeln(bn
-      ? 'নমস্কার। ${s.name}-এর পড়াশোনা ও ক্লাসের আচরণ নিয়ে সংক্ষেপে জানাচ্ছি।'
+      ? 'নমস্কার। ${bnGenitive(s.name)} পড়াশোনা ও ক্লাসের আচরণ নিয়ে সংক্ষেপে জানাচ্ছি।'
       : 'Namaskar. Here is a short update on ${s.name}’s studies and behaviour in class.');
   b.writeln();
 
@@ -63,7 +63,9 @@ String buildParentReport(Student s, String batchName, L l,
     final veryGood = rated.where((e) => e.mean >= 4).length;
     if (veryGood > 0) {
       good.add(bn
-          ? '• শেষ ${l.n(rated.length)} ক্লাসের মধ্যে ${l.n(veryGood)} দিনে আচরণ খুব ভালো ছিল।'
+          ? (rated.length == 1
+              ? '• গত ক্লাসে আচরণ খুব ভালো ছিল।'
+              : '• শেষ ${l.n(rated.length)} ক্লাসের মধ্যে ${l.n(veryGood)} দিনে আচরণ খুব ভালো ছিল।')
           : '• Behave very well in $veryGood of the last ${rated.length == 1 ? 'class' : '${rated.length} classes'}.');
     }
   }
@@ -148,7 +150,9 @@ String buildParentReport(Student s, String batchName, L l,
     double avgOf(int Function(BehaviourEntry) pick) =>
         rated.map(pick).reduce((a, c) => a + c) / rated.length;
     behaviour.add(bn
-        ? 'আচরণ (শেষ ${l.n(rated.length)} ক্লাসের গড়, ৫-এ):'
+        ? (rated.length == 1
+            ? 'আচরণ (গত ক্লাসের স্কোর, ৫-এ):'
+            : 'আচরণ (শেষ ${l.n(rated.length)} ক্লাসের গড়, ৫-এ):')
         : 'Behaviour (average of the last ${rated.length == 1 ? 'class' : '${rated.length} classes'}, out of 5):');
     behaviour.add('• ${l.punctuality}: ${l.fixed(avgOf((e) => e.punctuality))}');
     behaviour.add('• ${l.attention}: ${l.fixed(avgOf((e) => e.attention))}');
@@ -186,7 +190,7 @@ String buildParentReport(Student s, String batchName, L l,
   if (s.hasEvidence) {
     if (bn) {
       b.writeln('সামগ্রিক: ${s.attention >= 55
-          ? 'এখন ${s.name}-এর দিকে একটু বেশি নজর দেওয়া দরকার।'
+          ? 'এখন ${bnGenitive(s.name)} দিকে একটু বেশি নজর দেওয়া দরকার।'
           : s.attention >= 30
               ? 'সাধারণভাবে ভালো চলছে, তবে নিয়মিত খেয়াল রাখা দরকার।'
               : 'ভালোভাবে এগোচ্ছে।'}');
