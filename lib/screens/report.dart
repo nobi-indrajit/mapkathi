@@ -51,7 +51,7 @@ String buildParentReport(Student s, String batchName, L l,
   final good = <String>[];
   if (strongSubjects.isNotEmpty) {
     good.add(bn
-        ? '• ${strongSubjects.join(', ')} বিষয়েও বেশ ভালো করছে।'
+        ? '• ${strongSubjects.join(', ')} বিষয়ে বেশ ভালো করছে।'
         : '• Comfortable with ${strongSubjects.join(', ')}.');
   }
   if (strongTopics.isNotEmpty) {
@@ -66,7 +66,9 @@ String buildParentReport(Student s, String batchName, L l,
           ? (rated.length == 1
               ? '• গত ক্লাসে আচরণ খুব ভালো ছিল।'
               : '• শেষ ${l.n(rated.length)} ক্লাসের মধ্যে ${l.n(veryGood)} দিনে আচরণ খুব ভালো ছিল।')
-          : '• Behave very well in $veryGood of the last ${rated.length == 1 ? 'class' : '${rated.length} classes'}.');
+          : (rated.length == 1
+              ? '• Behaviour in the last class was very good.'
+              : '• Behaviour was very good in $veryGood of the last ${rated.length} classes.'));
     }
   }
 
@@ -76,7 +78,7 @@ String buildParentReport(Student s, String batchName, L l,
   if (weakSubjects.isNotEmpty) {
     attention.add(bn
         ? '• ${weakSubjects.join(', ')} বিষয়ে একটু বেশি সময় দিতে হবে।'
-        : '• ${weakSubjects.join(', ')} needs a little more time.');
+        : '• ${weakSubjects.join(', ')} ${weakSubjects.length == 1 ? 'needs' : 'need'} a little more time.');
   }
   if (s.weakTopics.isNotEmpty) {
     final names = s.weakTopics.take(cap).map((t) => t.name).join(', ');
@@ -153,7 +155,9 @@ String buildParentReport(Student s, String batchName, L l,
         ? (rated.length == 1
             ? 'আচরণ (গত ক্লাসের স্কোর, ৫-এ):'
             : 'আচরণ (শেষ ${l.n(rated.length)} ক্লাসের গড়, ৫-এ):')
-        : 'Behaviour (average of the last ${rated.length == 1 ? 'class' : '${rated.length} classes'}, out of 5):');
+        : (rated.length == 1
+            ? 'Behaviour (last class, out of 5):'
+            : 'Behaviour (average of the last ${rated.length} classes, out of 5):'));
     behaviour.add('• ${l.punctuality}: ${l.fixed(avgOf((e) => e.punctuality))}');
     behaviour.add('• ${l.attention}: ${l.fixed(avgOf((e) => e.attention))}');
     behaviour.add('• ${l.homework}: ${l.fixed(avgOf((e) => e.homework))}');
