@@ -113,6 +113,29 @@ class AppStore extends ChangeNotifier {
     await persist();
   }
 
+  /// Saves a batch of behaviour entries in one write, for daily marking.
+  Future<List<String>> saveEntries(Map<String, BehaviourEntry> byStudentId) async {
+    final ids = <String>[];
+    byStudentId.forEach((studentId, entry) {
+      final i = students.indexWhere((s) => s.id == studentId);
+      if (i >= 0) {
+        students[i].behaviour.add(entry);
+        ids.add(entry.id);
+      }
+    });
+    await persist();
+    return ids;
+  }
+
+  /// Removes entries by id, for undoing a daily save.
+  Future<void> removeEntries(List<String> entryIds) async {
+    final set = entryIds.toSet();
+    for (final s in students) {
+      s.behaviour.removeWhere((e) => set.contains(e.id));
+    }
+    await persist();
+  }
+
   Future<void> deleteStudent(String id) async {
     students.removeWhere((s) => s.id == id);
     await persist();

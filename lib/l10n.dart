@@ -255,4 +255,22 @@ class L {
       '$name মুছে গেলে এর ${n(count)} জন ছাত্র "ব্যাচ নেই"-তে চলে যাবে। ছাত্রদের তথ্য মুছবে না।',
       'Deleting $name moves its $count ${count == 1 ? 'student' : 'students'} to "No batch". Their records are not deleted.');
   String get subjectOptional => t('বিষয়', 'Subject');
+
+  String get dailyMarking => t('আজকের হাজিরা', 'Daily marking');
+  String get dailyMarkingSub => t('এক ট্যাপে সবার উপস্থিতি আর রেটিং', 'Attendance and a rating for everyone in one go');
+  String get present => t('এসেছে', 'Present');
+  String get absent => t('আসেনি', 'Absent');
+  String get saved => t('সংরক্ষণ হয়েছে', 'Saved');
+  String get undo => t('ফিরিয়ে নিন', 'Undo');
+  String get undone => t('ফিরিয়ে নেওয়া হয়েছে', 'Undone');
+  String get allPresent => t('সবাই এসেছে', 'Everyone present');
+  String get quickRating => t('আজকের রেটিং', "Today's rating");
+  String get chooseBatch => t('ব্যাচ বেছে নিন', 'Choose a batch');
+  String get noStudentsInBatch => t('এই ব্যাচে এখনও কোনো ছাত্র নেই', 'No students in this batch yet');
+  String get absentLast => t('শেষ দিনে অনুপস্থিত', 'Absent last day');
+  String absentToday(int count) => t('আজ ${n(count)} জন অনুপস্থিত', '$count absent today');
+  String absencesCount(int count) => t(
+      'অনুপস্থিত ${n(count)} দিন',
+      'Absent $count ${count == 1 ? 'day' : 'days'}');
+  String get markToday => t('আজকের হাজিরা নিন', "Mark today's class");
 }

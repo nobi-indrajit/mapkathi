@@ -130,6 +130,10 @@ class BehaviourEntry {
   int discipline;
   String note;
 
+  /// False when the student was not in class at all. Absent days stay in the
+  /// log but are left out of the behaviour averages.
+  bool present;
+
   BehaviourEntry({
     String? id,
     required this.date,
@@ -138,6 +142,7 @@ class BehaviourEntry {
     this.homework = 3,
     this.discipline = 3,
     this.note = '',
+    this.present = true,
   }) : id = id ?? newId();
 
   double get mean => (punctuality + attention + homework + discipline) / 4.0;
@@ -150,6 +155,7 @@ class BehaviourEntry {
         'homework': homework,
         'discipline': discipline,
         'note': note,
+        'present': present,
       };
 
   factory BehaviourEntry.fromJson(Map<String, dynamic> j) => BehaviourEntry(
@@ -160,6 +166,7 @@ class BehaviourEntry {
         homework: asInt(j['homework'], 3).clamp(1, 5),
         discipline: asInt(j['discipline'], 3).clamp(1, 5),
         note: asStr(j['note']),
+        present: j['present'] != false,
       );
 }
 
@@ -253,7 +260,12 @@ class Student {
   List<BehaviourEntry> get behaviourSorted =>
       [...behaviour]..sort((a, b) => b.date.compareTo(a.date));
 
-  List<BehaviourEntry> get recentBehaviour => behaviourSorted.take(5).toList();
+  List<BehaviourEntry> get presentBehaviour =>
+      [...behaviour.where((e) => e.present)]..sort((a, b) => b.date.compareTo(a.date));
+
+  List<BehaviourEntry> get recentBehaviour => presentBehaviour.take(5).toList();
+
+  int get absenceCount => behaviour.where((e) => !e.present).length;
 
   double get behaviourAvg {
     final recent = recentBehaviour;
@@ -263,7 +275,21 @@ class Student {
 
   double get latestBehaviour => behaviourSorted.isEmpty ? 0 : behaviourSorted.first.mean;
 
-  DateTime? get lastBehaviourDate => behaviourSorted.isEmpty ? null : behaviourSorted.first.date;
+  /// Any entry counts, present or absent: a week of absences must not look
+  /// like a week of no data.
+  DateTime? get lastBehaviourDate =>
+      behaviourSorted.isEmpty ? null : behaviourSorted.first.date;
+
+  bool get absentLastEntry => behaviourSorted.isNotEmpty && !behaviourSorted.first.present;
+
+  int get recentAbsences {
+    final now = DateTime.now();
+    return behaviour
+        .where((e) => !e.present && now.difference(e.date).inDays <= 14)
+        .length;
+  }
+
+  DateTime? get lastEntryDate => behaviourSorted.isEmpty ? null : behaviourSorted.first.date;
 
   List<Topic> get allTopics => subjects.expand((s) => s.topics).toList();
 
@@ -291,7 +317,7 @@ class Student {
     // subjects but no behaviour log yet is not painted red, and a new name
     // with nothing written about it stays neutral.
     final parts = <List<double>>[];
-    if (behaviour.isNotEmpty) {
+    if (presentBehaviour.isNotEmpty) {
       final recent = recentBehaviour;
       final worst = recent
           .map((e) => [e.punctuality, e.attention, e.homework, e.discipline]
@@ -307,15 +333,18 @@ class Student {
     if (subjects.isNotEmpty) {
       parts.add([subjectAvg / 5 * 15, 15]);
     }
-    if (parts.isEmpty) return 20;
+    if (parts.isEmpty && recentAbsences == 0) return 20;
     double sum = 0;
     double weight = 0;
     for (final p in parts) {
       sum += p[0];
       weight += p[1];
     }
-    final health = sum / weight * 100;
-    return (100 - health).round().clamp(0, 100);
+    final health = weight == 0 ? 50.0 : sum / weight * 100;
+    var score = 100 - health;
+    // Repeated absences must surface rather than fade out as the log empties.
+    score += recentAbsences.clamp(0, 3) / 3 * 45;
+    return score.round().clamp(0, 100);
   }
 
   List<NoteEntry> get notesSorted => [...notes]..sort((a, b) => b.date.compareTo(a.date));

@@ -5,6 +5,7 @@ import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'daily.dart';
 import 'student_detail.dart';
 import 'student_editor.dart';
 
@@ -51,6 +52,16 @@ class DashboardScreen extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         _TodayStrip(store: store, l: l),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const DailyMarkingScreen())),
+            icon: const Icon(Icons.checklist_rounded, size: 18),
+            label: Text(l.markToday),
+          ),
+        ),
         const SizedBox(height: 14),
         if (store.students.isEmpty)
           EmptyState(
@@ -131,9 +142,11 @@ class _AttentionTile extends StatelessWidget {
     final weak = student.weakTopics.take(2).map((t) => t.name).join(', ');
     final reason = weak.isNotEmpty
         ? '${l.weak}: $weak'
-        : student.behaviour.isNotEmpty
+        : student.presentBehaviour.isNotEmpty
             ? '${l.behaviour} ${l.fixed(student.behaviourAvg)}${l.outOf5}'
-            : l.t('এখনও আচরণ লেখা হয়নি', 'No behaviour recorded yet');
+            : student.absenceCount > 0
+                ? l.absencesCount(student.absenceCount)
+                : l.t('এখনও আচরণ লেখা হয়নি', 'No behaviour recorded yet');
     return SoftCard(
       onTap: () => openStudent(context, student.id),
       padding: const EdgeInsets.all(14),
@@ -349,6 +362,9 @@ class _TodayStrip extends StatelessWidget {
         .fold<int>(0, (a, s) => a + s.behaviour.where((e) => sameDay(e.date)).length);
     final notesToday = store.students
         .fold<int>(0, (a, s) => a + s.notes.where((n) => sameDay(n.date)).length);
+    final absentToday = store.students.fold<int>(
+        0,
+        (a, s) => a + s.behaviour.where((e) => !e.present && sameDay(e.date)).length);
     return SoftCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
@@ -368,7 +384,8 @@ class _TodayStrip extends StatelessWidget {
                 Text(
                   entriesToday == 0 && notesToday == 0
                       ? l.noEntriesToday
-                      : l.todayCounts(entriesToday, notesToday),
+                      : '${l.todayCounts(entriesToday, notesToday)}'
+                          '${absentToday > 0 ? ' • ${l.absentToday(absentToday)}' : ''}',
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall

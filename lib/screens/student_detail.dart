@@ -118,9 +118,11 @@ class StudentDetailScreen extends StatelessWidget {
                 _kv(
                     context,
                     l.behaviourAverage,
-                    student.behaviour.isEmpty
-                        ? l.t('এখনও নেই', 'None yet')
-                        : '${l.fixed(student.behaviourAvg)}${l.outOf5}'),
+                    student.presentBehaviour.isNotEmpty
+                        ? '${l.fixed(student.behaviourAvg)}${l.outOf5}'
+                        : student.absenceCount > 0
+                            ? l.absencesCount(student.absenceCount)
+                            : l.t('এখনও নেই', 'None yet')),
                 _kv(context, l.weakTopicCount,
                     '${l.n(student.weakTopics.length)}${l.topicCountSuffix}'),
                 _kv(context, l.strongTopicCount,

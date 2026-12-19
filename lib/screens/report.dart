@@ -21,8 +21,8 @@ String buildParentReport(Student s, String batchName, L l) {
   b.writeln(meta.join('  |  '));
   b.writeln();
   b.writeln(bn
-      ? 'আসসালামু আলাইকুম। ${s.name}-এর পড়াশোনা ও ক্লাসের আচরণ নিয়ে সংক্ষেপে জানাচ্ছি।'
-      : 'Assalamu alaikum. Here is a short update on ${s.name}’s studies and behaviour in class.');
+      ? 'নমস্কার। ${s.name}-এর পড়াশোনা ও ক্লাসের আচরণ নিয়ে সংক্ষেপে জানাচ্ছি।'
+      : 'Namaskar. Here is a short update on ${s.name}’s studies and behaviour in class.');
   b.writeln();
 
   final strongSubjects =

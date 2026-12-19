@@ -143,8 +143,17 @@ class _StudentsScreenState extends State<StudentsScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Pill(attentionLabel(l, s.attention),
-                          color: attentionColor(s.attention)),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          if (s.absentLastEntry) ...[
+                            Pill(l.absent, color: const Color(0xFFD04B4B)),
+                            const SizedBox(height: 4),
+                          ],
+                          Pill(attentionLabel(l, s.attention),
+                              color: attentionColor(s.attention)),
+                        ],
+                      ),
                     ],
                   ),
                 ),

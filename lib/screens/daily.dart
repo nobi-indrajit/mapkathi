@@ -1,0 +1,257 @@
+import 'package:flutter/material.dart';
+
+import '../l10n.dart';
+import '../models.dart';
+import '../store.dart';
+import '../widgets.dart';
+
+class DailyMarkingScreen extends StatefulWidget {
+  final String? initialBatchId;
+
+  const DailyMarkingScreen({super.key, this.initialBatchId});
+
+  @override
+  State<DailyMarkingScreen> createState() => _DailyMarkingScreenState();
+}
+
+class _Row {
+  bool present = true;
+  int rating = 4;
+}
+
+class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
+  String _batchId = '';
+  final Map<String, _Row> _rows = {};
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final store = AppScope.of(context);
+    _batchId = widget.initialBatchId ?? (store.batches.isNotEmpty ? store.batches.first.id : '');
+  }
+
+  List<Student> _students(AppStore store) {
+    final list = _batchId.isEmpty ? [...store.students] : store.studentsOfBatch(_batchId);
+    list.sort((a, b) => a.name.compareTo(b.name));
+    return list;
+  }
+
+  _Row _rowFor(String id) => _rows.putIfAbsent(id, () => _Row());
+
+  Future<void> _save(AppStore store, L l) async {
+    final students = _students(store);
+    if (students.isEmpty) return;
+    setState(() => _saving = true);
+    final now = DateTime.now();
+    final entries = <String, BehaviourEntry>{};
+    for (final s in students) {
+      final row = _rowFor(s.id);
+      entries[s.id] = row.present
+          ? BehaviourEntry(
+              date: now,
+              punctuality: row.rating,
+              attention: row.rating,
+              homework: row.rating,
+              discipline: row.rating,
+            )
+          : BehaviourEntry(
+              date: now,
+              punctuality: 1,
+              attention: 1,
+              homework: 1,
+              discipline: 1,
+              present: false,
+            );
+    }
+    final ids = await store.saveEntries(entries);
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l.saved),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(
+          label: l.undo,
+          onPressed: () async {
+            await store.removeEntries(ids);
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = AppScope.of(context);
+    final l = store.l;
+    final scheme = Theme.of(context).colorScheme;
+    final students = _students(store);
+    final presentCount = students.where((s) => _rowFor(s.id).present).length;
+    final absentCount = students.length - presentCount;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.dailyMarking),
+            Text(l.shortDate(DateTime.now()),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant)),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          if (store.batches.isNotEmpty)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+              child: Row(
+                children: [
+                  ChoiceChip(
+                    label: Text(l.all),
+                    selected: _batchId.isEmpty,
+                    onSelected: (_) => setState(() => _batchId = ''),
+                  ),
+                  for (final b in store.batches) ...[
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text(b.name),
+                      selected: _batchId == b.id,
+                      onSelected: (_) => setState(() => _batchId = b.id),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          Expanded(
+            child: students.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(l.noStudentsInBatch,
+                          style: TextStyle(color: scheme.onSurfaceVariant)),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
+                    itemCount: students.length,
+                    itemBuilder: (context, i) {
+                      final s = students[i];
+                      final row = _rowFor(s.id);
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: SoftCard(
+                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(s.name,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleMedium
+                                                ?.copyWith(fontWeight: FontWeight.w700)),
+                                        if (s.className.isNotEmpty)
+                                          Text(s.className,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall
+                                                  ?.copyWith(color: scheme.onSurfaceVariant)),
+                                      ],
+                                    ),
+                                  ),
+                                  SegmentedButton<bool>(
+                                    showSelectedIcon: false,
+                                    style: const ButtonStyle(
+                                        visualDensity: VisualDensity.compact),
+                                    segments: [
+                                      ButtonSegment(value: true, label: Text(l.present)),
+                                      ButtonSegment(value: false, label: Text(l.absent)),
+                                    ],
+                                    selected: {row.present},
+                                    onSelectionChanged: (v) =>
+                                        setState(() => row.present = v.first),
+                                  ),
+                                ],
+                              ),
+                              if (row.present) ...[
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Text(l.quickRating,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                                    const SizedBox(width: 10),
+                                    for (var star = 1; star <= 5; star++)
+                                      IconButton(
+                                        visualDensity: VisualDensity.compact,
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(
+                                            minWidth: 32, minHeight: 32),
+                                        onPressed: () => setState(() => row.rating = star),
+                                        icon: Icon(
+                                          star <= row.rating
+                                              ? Icons.circle_rounded
+                                              : Icons.circle_outlined,
+                                          size: 18,
+                                          color: star <= row.rating
+                                              ? scheme.primary
+                                              : scheme.outlineVariant,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('${l.present}: ${l.n(presentCount)}',
+                        style: Theme.of(context).textTheme.bodySmall),
+                    Text('${l.absent}: ${l.n(absentCount)}',
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: _saving || students.isEmpty ? null : () => _save(store, l),
+                icon: const Icon(Icons.check_rounded, size: 18),
+                label: Text(l.save),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
