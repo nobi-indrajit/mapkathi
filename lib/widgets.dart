@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'models.dart';
 import 'theme.dart';
 
 class SoftCard extends StatelessWidget {
@@ -116,7 +117,7 @@ class ScoreRing extends StatelessWidget {
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('$score',
+              Text(bn(score),
                   style: TextStyle(
                       fontSize: size * 0.3,
                       fontWeight: FontWeight.w700,
@@ -388,3 +389,60 @@ Color ratingColor(int v) {
 }
 
 double clamp01(double v) => math.min(1, math.max(0, v));
+
+/// A short, staggered fade-and-rise used for lists and cards so a screen
+/// settles into place instead of snapping.
+class FadeSlideIn extends StatefulWidget {
+  final Widget child;
+  final int index;
+  final Duration duration;
+
+  const FadeSlideIn({
+    super.key,
+    required this.child,
+    this.index = 0,
+    this.duration = const Duration(milliseconds: 420),
+  });
+
+  @override
+  State<FadeSlideIn> createState() => _FadeSlideInState();
+}
+
+class _FadeSlideInState extends State<FadeSlideIn>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    final delay = Duration(milliseconds: (widget.index.clamp(0, 8)) * 55);
+    Future.delayed(delay, () {
+      if (mounted) _c.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final curved = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+    return AnimatedBuilder(
+      animation: curved,
+      builder: (context, child) => Opacity(
+        opacity: curved.value,
+        child: Transform.translate(
+          offset: Offset(0, (1 - curved.value) * 14),
+          child: child,
+        ),
+      ),
+      child: widget.child,
+    );
+  }
+}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models.dart';
 import '../store.dart';
 import '../widgets.dart';
 
@@ -112,11 +113,11 @@ class SettingsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _row(context, 'ছাত্রছাত্রী', '${store.students.length}'),
-              _row(context, 'ব্যাচ', '${store.batches.length}'),
-              _row(context, 'নোট', '${store.students.fold<int>(0, (a, s) => a + s.notes.length)}'),
+              _row(context, 'ছাত্রছাত্রী', bn(store.students.length)),
+              _row(context, 'ব্যাচ', bn(store.batches.length)),
+              _row(context, 'নোট', bn(store.students.fold<int>(0, (a, s) => a + s.notes.length))),
               _row(context, 'আচরণের এন্ট্রি',
-                  '${store.students.fold<int>(0, (a, s) => a + s.behaviour.length)}'),
+                  bn(store.students.fold<int>(0, (a, s) => a + s.behaviour.length))),
             ],
           ),
         ),

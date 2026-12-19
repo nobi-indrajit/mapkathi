@@ -47,7 +47,9 @@ class DashboardScreen extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
+        _TodayStrip(store: store),
+        const SizedBox(height: 14),
         if (store.students.isEmpty)
           EmptyState(
             title: 'শুরু করুন প্রথম ছাত্র দিয়ে',
@@ -62,20 +64,20 @@ class DashboardScreen extends StatelessWidget {
               Expanded(
                   child: StatTile(
                       label: 'ছাত্রছাত্রী',
-                      value: '${store.students.length}',
+                      value: bn(store.students.length),
                       icon: Icons.people_alt_rounded)),
               const SizedBox(width: 12),
               Expanded(
                   child: StatTile(
                       label: 'ব্যাচ',
-                      value: '${store.batches.length}',
+                      value: bn(store.batches.length),
                       icon: Icons.groups_rounded,
                       accent: scheme.tertiary)),
               const SizedBox(width: 12),
               Expanded(
                   child: StatTile(
                       label: 'নজর দরকার',
-                      value: '${needAttention.length}',
+                      value: bn(needAttention.length),
                       icon: Icons.priority_high_rounded,
                       accent: const Color(0xFFD04B4B))),
             ],
@@ -127,7 +129,7 @@ class _AttentionTile extends StatelessWidget {
     final reason = weak.isNotEmpty
         ? 'দুর্বল: $weak'
         : student.behaviour.isNotEmpty
-            ? 'আচরণ গড় ${student.behaviourAvg.toStringAsFixed(1)}/৫'
+            ? 'আচরণ গড় ${bnFixed(student.behaviourAvg)}/৫'
             : 'এখনও আচরণ লেখা হয়নি';
     return SoftCard(
       onTap: () => openStudent(context, student.id),
@@ -219,7 +221,7 @@ class _BatchWeakness extends StatelessWidget {
                             .titleSmall
                             ?.copyWith(fontWeight: FontWeight.w700)),
                   ),
-                  Text('${members.length} জন',
+                  Text('${bn(members.length)} জন',
                       style: Theme.of(context)
                           .textTheme
                           .bodySmall
@@ -241,7 +243,7 @@ class _BatchWeakness extends StatelessWidget {
                       ),
                       Expanded(child: MeterBar(e.value / 5, color: ratingColor(e.value.round()))),
                       const SizedBox(width: 8),
-                      Text(e.value.toStringAsFixed(1),
+                      Text(bnFixed(e.value),
                           style: Theme.of(context).textTheme.bodySmall),
                     ],
                   ),
@@ -319,6 +321,72 @@ class _RecentNotes extends StatelessWidget {
           ),
         );
       }).toList(),
+    );
+  }
+}
+
+
+class _TodayStrip extends StatelessWidget {
+  final AppStore store;
+
+  const _TodayStrip({required this.store});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final today = DateTime.now();
+    final entriesToday = store.students.fold<int>(
+      0,
+      (a, s) =>
+          a +
+          s.behaviour
+              .where((e) =>
+                  e.date.year == today.year &&
+                  e.date.month == today.month &&
+                  e.date.day == today.day)
+              .length,
+    );
+    final notesToday = store.students.fold<int>(
+      0,
+      (a, s) =>
+          a +
+          s.notes
+              .where((n) =>
+                  n.date.year == today.year &&
+                  n.date.month == today.month &&
+                  n.date.day == today.day)
+              .length,
+    );
+    return SoftCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Icon(Icons.today_rounded, size: 20, color: scheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('আজ, ${bengaliDate(today)}',
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(
+                  entriesToday == 0 && notesToday == 0
+                      ? 'আজ এখনও কোনো এন্ট্রি হয়নি'
+                      : 'আজ ${bn(entriesToday)}টি আচরণের এন্ট্রি, ${bn(notesToday)}টি নোট',
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

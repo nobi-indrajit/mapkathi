@@ -32,7 +32,7 @@ String buildParentReport(Student s, String batchName) {
     final recent = s.recentBehaviour;
     final good = recent.where((e) => e.mean >= 4).length;
     if (good > 0) {
-      b.writeln('• শেষ ${recent.length} ক্লাসের মধ্যে $good দিনে আচরণ খুব ভালো ছিল।');
+      b.writeln('• শেষ ${bn(recent.length)} ক্লাসের মধ্যে ${bn(good)} দিনে আচরণ খুব ভালো ছিল।');
     }
   }
   if (strongSubjects.isEmpty && strongTopics.isEmpty && s.behaviour.isEmpty) {
@@ -72,11 +72,11 @@ String buildParentReport(Student s, String batchName) {
     final recent = s.recentBehaviour;
     double avg(int Function(BehaviourEntry) pick) =>
         recent.map(pick).reduce((a, c) => a + c) / recent.length;
-    b.writeln('আচরণ (শেষ ${recent.length} ক্লাসের গড়, ৫-এ):');
-    b.writeln('• সময়মতো আসা: ${avg((e) => e.punctuality).toStringAsFixed(1)}');
-    b.writeln('• মন দিয়ে শোনা: ${avg((e) => e.attention).toStringAsFixed(1)}');
-    b.writeln('• বাড়ির কাজ: ${avg((e) => e.homework).toStringAsFixed(1)}');
-    b.writeln('• ক্লাসে শৃঙ্খলা: ${avg((e) => e.discipline).toStringAsFixed(1)}');
+    b.writeln('আচরণ (শেষ ${bn(recent.length)} ক্লাসের গড়, ৫-এ):');
+    b.writeln('• সময়মতো আসা: ${bnFixed(avg((e) => e.punctuality))}');
+    b.writeln('• মন দিয়ে শোনা: ${bnFixed(avg((e) => e.attention))}');
+    b.writeln('• বাড়ির কাজ: ${bnFixed(avg((e) => e.homework))}');
+    b.writeln('• ক্লাসে শৃঙ্খলা: ${bnFixed(avg((e) => e.discipline))}');
     b.writeln();
   }
 

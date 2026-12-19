@@ -131,7 +131,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                                 if (s.className.isNotEmpty) s.className,
                                 store.batchName(s.batchId),
                                 if (s.subjects.isNotEmpty)
-                                  'বিষয় ${s.subjects.length}',
+                                  'বিষয় ${bn(s.subjects.length)}',
                                 if (s.behaviour.isNotEmpty)
                                   'শেষ এন্ট্রি ${shortDate(s.behaviourSorted.first.date)}',
                               ].join(' • '),

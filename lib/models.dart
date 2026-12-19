@@ -10,10 +10,29 @@ const List<String> _bnMonths = [
   'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
 ];
 
-String bengaliDate(DateTime d) => '${d.day} ${_bnMonths[d.month - 1]}, ${d.year}';
+
+const List<String> _bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+/// Bengali digits for anything shown on screen. Latin digits are kept only for
+/// values meant to be copied or matched elsewhere (phone numbers, versions).
+String bn(Object? value) {
+  if (value == null) return '';
+  final text = value.toString();
+  final out = StringBuffer();
+  for (final ch in text.split('')) {
+    final i = '0123456789'.indexOf(ch);
+    out.write(i >= 0 ? _bnDigits[i] : ch);
+  }
+  return out.toString();
+}
+
+String bnFixed(double value, [int decimals = 1]) =>
+    bn(value.toStringAsFixed(decimals));
+
+String bengaliDate(DateTime d) => '${bn(d.day)} ${_bnMonths[d.month - 1]}, ${bn(d.year)}';
 
 String shortDate(DateTime d) =>
-    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+    '${bn(d.day.toString().padLeft(2, '0'))}/${bn(d.month.toString().padLeft(2, '0'))}/${bn(d.year)}';
 
 int asInt(dynamic v, [int fallback = 0]) {
   if (v is num) return v.toInt();

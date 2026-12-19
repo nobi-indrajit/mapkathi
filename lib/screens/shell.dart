@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
@@ -134,14 +136,17 @@ class _WebTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border(
-          bottom: BorderSide(color: scheme.outlineVariant.withOpacity(0.5)),
-        ),
-      ),
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          decoration: BoxDecoration(
+            color: scheme.surface.withOpacity(0.82),
+            border: Border(
+              bottom: BorderSide(color: scheme.outlineVariant.withOpacity(0.5)),
+            ),
+          ),
       child: Row(
         children: [
           Icon(Icons.straighten_rounded, color: scheme.primary),
@@ -158,12 +163,14 @@ class _WebTopBar extends StatelessWidget {
                   .bodyMedium
                   ?.copyWith(color: scheme.onSurfaceVariant)),
           const Spacer(),
-          IconButton(
-            tooltip: 'মেনু',
-            onPressed: onMenu,
-            icon: const Icon(Icons.more_vert_rounded),
+              IconButton(
+                tooltip: 'মেনু',
+                onPressed: onMenu,
+                icon: const Icon(Icons.more_vert_rounded),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

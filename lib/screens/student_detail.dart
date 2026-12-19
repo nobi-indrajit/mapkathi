@@ -107,12 +107,12 @@ class StudentDetailScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 _kv(context, 'বিষয়ের গড়', student.subjects.isEmpty
                     ? 'এখনও নেই'
-                    : '${student.subjectAvg.toStringAsFixed(1)}/৫'),
+                    : '${bnFixed(student.subjectAvg)}/৫'),
                 _kv(context, 'আচরণের গড় (শেষ ৫)', student.behaviour.isEmpty
                     ? 'এখনও নেই'
-                    : '${student.behaviourAvg.toStringAsFixed(1)}/৫'),
-                _kv(context, 'দুর্বল টপিক', '${student.weakTopics.length} টি'),
-                _kv(context, 'শক্ত টপিক', '${student.strongTopics.length} টি'),
+                    : '${bnFixed(student.behaviourAvg)}/৫'),
+                _kv(context, 'দুর্বল টপিক', '${bn(student.weakTopics.length)} টি'),
+                _kv(context, 'শক্ত টপিক', '${bn(student.strongTopics.length)} টি'),
                 if (behaviour.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   Text('আচরণের ধারা',
@@ -226,7 +226,7 @@ class StudentDetailScreen extends StatelessWidget {
                                     .titleSmall
                                     ?.copyWith(fontWeight: FontWeight.w700)),
                             const Spacer(),
-                            Pill('গড় ${b.mean.toStringAsFixed(1)}/৫',
+                            Pill('গড় ${bnFixed(b.mean)}/৫',
                                 color: ratingColor(b.mean.round())),
                           ],
                         ),
@@ -312,7 +312,7 @@ class StudentDetailScreen extends StatelessWidget {
               child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
           Expanded(child: MeterBar(v / 5, color: ratingColor(v), height: 6)),
           const SizedBox(width: 8),
-          Text('$v', style: Theme.of(context).textTheme.bodySmall),
+          Text(bn(v), style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
     );
@@ -417,7 +417,7 @@ class _SubjectDialogState extends State<_SubjectDialog> {
               min: 1,
               max: 5,
               divisions: 4,
-              label: '$_strength',
+              label: bn(_strength),
               onChanged: (v) => setState(() => _strength = v.round()),
             ),
             const SizedBox(height: 6),
@@ -529,7 +529,7 @@ class _TopicDialogState extends State<_TopicDialog> {
             min: 1,
             max: 5,
             divisions: 4,
-            label: '$_strength',
+            label: bn(_strength),
             onChanged: (v) => setState(() => _strength = v.round()),
           ),
           SwitchListTile(
