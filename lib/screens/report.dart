@@ -173,6 +173,10 @@ class _ReportScreenState extends State<ReportScreen> {
   /// in _edited and offer them back instead of dropping them quietly.
   String _generated = '';
   String? _edited;
+  /// The day the current text speaks about - set when the text is built, not
+  /// when it is sent, so a report written at 11:58pm and sent after midnight
+  /// still says which day it covered.
+  DateTime _generatedFor = DateTime.now();
 
   String _generate(AppStore store, Student? student) => student == null
       ? ''
@@ -188,7 +192,7 @@ class _ReportScreenState extends State<ReportScreen> {
 
   /// Opens WhatsApp with the report already in the message box, addressed to
   /// the guardian's number when one is saved.
-  Future<void> _sendWhatsApp(Student student) async {
+  Future<void> _sendWhatsApp(AppStore store, Student student) async {
     var digits = student.guardianPhone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.length == 10) digits = '91$digits';
     final text = Uri.encodeComponent(_controller!.text);
@@ -205,6 +209,10 @@ class _ReportScreenState extends State<ReportScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(AppScope.of(context).l.whatsappFailed)));
     }
+    if (opened) {
+      await store.logReportSend(
+          studentId: student.id, forDate: _generatedFor, phone: digits);
+    }
   }
 
   @override
@@ -215,6 +223,7 @@ class _ReportScreenState extends State<ReportScreen> {
     if (_controller == null || _builtFor != l.lang) {
       _controller?.dispose();
       _generated = _generate(store, student);
+      _generatedFor = DateTime.now();
       _controller = TextEditingController(text: _generated);
       _edited = null;
       _builtFor = l.lang;
@@ -241,6 +250,7 @@ class _ReportScreenState extends State<ReportScreen> {
               if (current.trim() != _generated.trim()) _edited = current;
               _length = v.first;
               _generated = _generate(store, student);
+              _generatedFor = DateTime.now();
               _controller!.text = _generated;
             }),
           ),
@@ -288,6 +298,10 @@ class _ReportScreenState extends State<ReportScreen> {
                 child: FilledButton.icon(
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: _controller!.text));
+                    if (student != null) {
+                      await store.logReportSend(
+                          studentId: student.id, forDate: _generatedFor);
+                    }
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context)
                         .showSnackBar(SnackBar(content: Text(l.copied)));
@@ -299,7 +313,14 @@ class _ReportScreenState extends State<ReportScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton.tonalIcon(
-                  onPressed: () => Share.share(_controller!.text),
+                  onPressed: () async {
+                    final result = await Share.share(_controller!.text);
+                    if (student != null &&
+                        result.status != ShareResultStatus.dismissed) {
+                      await store.logReportSend(
+                          studentId: student.id, forDate: _generatedFor);
+                    }
+                  },
                   icon: const Icon(Icons.share_rounded, size: 18),
                   label: Text(l.share),
                 ),
@@ -310,7 +331,7 @@ class _ReportScreenState extends State<ReportScreen> {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: student == null ? null : () => _sendWhatsApp(student),
+              onPressed: student == null ? null : () => _sendWhatsApp(store, student),
               icon: const Icon(Icons.chat_rounded, size: 18),
               label: Text(l.sendWhatsApp),
             ),

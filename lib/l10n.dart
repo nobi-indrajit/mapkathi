@@ -332,6 +332,19 @@ class L {
   String absencesCount(int count) => t(
       'অনুপস্থিত ${n(count)} দিন',
       'Absent $count ${count == 1 ? 'day' : 'days'}');
+  String get reportLogTitle => t('অভিভাবককে পাঠানো রিপোর্ট', 'Reports sent to guardians');
+  String get reportLogSub =>
+      t('কোন রিপোর্ট, কখন পাঠানো হয়েছে', 'Which report went out, and when');
+  String get reportLogEmpty => t('এখনও কোনো রিপোর্ট পাঠানো হয়নি', 'No report sent yet');
+  String reportLogRow(String date) => t('$date তারিখের রিপোর্ট', 'Report for $date');
+  String get sentOn => t('পাঠানো', 'Sent');
+  String get noNumber => t('নম্বর ছাড়া', 'No number');
+  String clock(DateTime d) {
+    final hh = d.hour.toString().padLeft(2, '0');
+    final mm = d.minute.toString().padLeft(2, '0');
+    return n('$hh:$mm');
+  }
+
   String get markToday => t('আজকের হাজিরা নিন', "Mark today's class");
 
   /// "১ম ব্যাচ: আজ ৫ জনের এন্ট্রি বাকি" / "Batch 1: 5 with no entry today".

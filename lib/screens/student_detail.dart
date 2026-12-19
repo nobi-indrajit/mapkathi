@@ -39,6 +39,8 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     }
     final scheme = Theme.of(context).colorScheme;
     final behaviour = student.behaviourSorted;
+    // Newest first, straight from the append-only log.
+    final sends = store.reportLog.where((e) => e.studentId == student.id).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -378,6 +380,51 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(n.text),
+                      ],
+                    ),
+                  ),
+                )),
+          const SizedBox(height: 22),
+          SectionTitle(l.reportLogTitle, subtitle: l.reportLogSub),
+          if (sends.isEmpty)
+            SoftCard(
+                child: Text(l.reportLogEmpty,
+                    style: TextStyle(color: scheme.onSurfaceVariant)))
+          else
+            ...sends.map((e) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: SoftCard(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.send_rounded, size: 16, color: scheme.tertiary),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(l.reportLogRow(l.shortDate(e.forDate)),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 2),
+                              Text(
+                                  '${l.sentOn} ${l.shortDate(e.sentAt)} · ${l.clock(e.sentAt)}',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(color: scheme.onSurfaceVariant)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(e.phone.isEmpty ? l.noNumber : e.phone,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: scheme.onSurfaceVariant)),
                       ],
                     ),
                   ),

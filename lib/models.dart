@@ -187,6 +187,42 @@ class NoteEntry {
       );
 }
 
+/// One report he actually handed to a guardian. Appended, never rewritten, so
+/// a second send for the same student and date stays a second row. The number
+/// is the one used at that moment, kept as text so it stays true even after the
+/// guardian's number changes.
+class ReportSend {
+  String id;
+  String studentId;
+  DateTime forDate;
+  DateTime sentAt;
+  String phone;
+
+  ReportSend({
+    String? id,
+    required this.studentId,
+    required this.forDate,
+    required this.sentAt,
+    this.phone = '',
+  }) : id = id ?? newId();
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'studentId': studentId,
+        'forDate': forDate.toIso8601String(),
+        'sentAt': sentAt.toIso8601String(),
+        'phone': phone,
+      };
+
+  factory ReportSend.fromJson(Map<String, dynamic> j) => ReportSend(
+        id: asStr(j['id'], newId()),
+        studentId: asStr(j['studentId']),
+        forDate: DateTime.tryParse(asStr(j['forDate'])) ?? DateTime.now(),
+        sentAt: DateTime.tryParse(asStr(j['sentAt'])) ?? DateTime.now(),
+        phone: asStr(j['phone']),
+      );
+}
+
 class Student {
   String id;
   String name;

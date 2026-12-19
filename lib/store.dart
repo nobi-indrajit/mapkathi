@@ -15,6 +15,10 @@ class AppStore extends ChangeNotifier {
   /// which is what the reminder on the dashboard keys off.
   DateTime? lastBackupAt;
 
+  /// Reports he actually handed to a guardian, newest first. Additive: a file
+  /// or backup from before this existed loads with an empty log.
+  final List<ReportSend> reportLog = [];
+
   L get l => L(lang);
   bool ready = false;
   bool storageAvailable = true;
@@ -53,6 +57,11 @@ class AppStore extends ChangeNotifier {
     // Additive: files written before this field existed simply have none.
     final lb = j['lastBackupAt'];
     lastBackupAt = lb is String ? DateTime.tryParse(lb) : null;
+    reportLog
+      ..clear()
+      ..addAll(((j['reportLog'] as List?) ?? const [])
+          .whereType<Map>()
+          .map((e) => ReportSend.fromJson(Map<String, dynamic>.from(e))));
   }
 
   Map<String, dynamic> toJson() => {
@@ -62,6 +71,7 @@ class AppStore extends ChangeNotifier {
         'theme': themeMode.name,
         'lang': lang.name,
         'lastBackupAt': lastBackupAt?.toIso8601String(),
+        'reportLog': reportLog.map((e) => e.toJson()).toList(),
         'batches': batches.map((b) => b.toJson()).toList(),
         'students': students.map((s) => s.toJson()).toList(),
       };
@@ -132,6 +142,24 @@ class AppStore extends ChangeNotifier {
     });
     await persist();
     return ids;
+  }
+
+  /// Records that a report reached a guardian. Written when he copies or opens
+  /// WhatsApp, not when the report is generated: a report he never sent is not
+  /// a send. The number is whatever he was addressing at that moment.
+  Future<void> logReportSend({
+    required String studentId,
+    required DateTime forDate,
+    String phone = '',
+  }) async {
+    reportLog.insert(
+        0,
+        ReportSend(
+            studentId: studentId,
+            forDate: forDate,
+            sentAt: DateTime.now(),
+            phone: phone));
+    await persist();
   }
 
   /// Removes entries by id, for undoing a daily save.
