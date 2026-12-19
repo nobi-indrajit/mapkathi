@@ -295,11 +295,23 @@ class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
                                   ?.copyWith(color: scheme.onSurfaceVariant)),
                         ],
                       )
-                    : Text(l.noneMarked,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(l.allPresentDefault,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.w600)),
+                          Text(l.correctAbsentees,
+                              maxLines: 2,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant)),
+                        ],
+                      ),
               ),
               FilledButton.icon(
                 onPressed: _saving || students.isEmpty ? null : () => _save(store, l),

@@ -347,6 +347,11 @@ class L {
   String get pendingTodaySheetTitle => t('আজ কার কার এন্ট্রি বাকি', 'Who is left today');
   String onlyPendingHeader(int count) =>
       t('শুধু বাকি ${n(count)} জন', 'Only the $count left');
+  /// The register starts with everyone present, so the footer says what
+  /// saving will do instead of claiming nothing has been marked.
+  String get allPresentDefault => t('সবাইকে উপস্থিত ধরা হয়েছে', 'Everyone is marked present');
+  String get correctAbsentees =>
+      t('যারা আসেনি, তাদের অনুপস্থিত করুন', 'Mark anyone absent who did not come');
   String get noneMarked => t('কাউকে এখনও মার্ক করা হয়নি', 'Nobody marked yet');
   String markedCount(String label, int count) =>
       t('$label: ${n(count)} জন', '$label: $count');
