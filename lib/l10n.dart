@@ -216,6 +216,13 @@ class L {
   String get restored => t('ব্যাকআপ ফিরিয়ে আনা হয়েছে।', 'Backup restored.');
   String get restoreFailed => t('ফাইলটি পড়া গেল না। মাপকাঠির ব্যাকআপ ফাইল হলে আবার চেষ্টা করুন।',
       'That file could not be read. Try again with a Mapkathi backup file.');
+  String get lastBackup => t('শেষ ব্যাকআপ', 'Last backup');
+  String get neverBackedUp => t('এখনও ব্যাকআপ নেওয়া হয়নি', 'No backup yet');
+  String get backupReminderTitle => t('ব্যাকআপ রাখা দরকার', 'Time to save a backup');
+  String get backupReminderBody =>
+      t('ফোন নষ্ট হলে বা অ্যাপ মুছে গেলে ব্যাকআপ ফাইল ছাড়া কিছুই ফেরানো যাবে না।',
+          'If the phone breaks or the app is removed, nothing comes back without a backup file.');
+  String get backupNow => t('ব্যাকআপ নিন', 'Take a backup');
   String get backupMade => t('ব্যাকআপ ফাইল তৈরি হয়েছে। শেয়ার মেনু থেকে সংরক্ষণ করুন।',
       'Backup file created. Save it from the share sheet.');
   String get data => t('তথ্য', 'Data');

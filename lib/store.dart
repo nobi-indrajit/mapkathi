@@ -11,6 +11,9 @@ class AppStore extends ChangeNotifier {
   final List<Batch> batches = [];
   ThemeMode themeMode = ThemeMode.system;
   AppLang lang = AppLang.bn;
+  /// When a backup file was last created on this device. Null means never,
+  /// which is what the reminder on the dashboard keys off.
+  DateTime? lastBackupAt;
 
   L get l => L(lang);
   bool ready = false;
@@ -47,6 +50,9 @@ class AppStore extends ChangeNotifier {
         orElse: () => ThemeMode.system);
     final lg = asStr(j['lang'], 'bn');
     lang = lg == 'en' ? AppLang.en : AppLang.bn;
+    // Additive: files written before this field existed simply have none.
+    final lb = j['lastBackupAt'];
+    lastBackupAt = lb is String ? DateTime.tryParse(lb) : null;
   }
 
   Map<String, dynamic> toJson() => {
@@ -55,6 +61,7 @@ class AppStore extends ChangeNotifier {
         'savedAt': DateTime.now().toIso8601String(),
         'theme': themeMode.name,
         'lang': lang.name,
+        'lastBackupAt': lastBackupAt?.toIso8601String(),
         'batches': batches.map((b) => b.toJson()).toList(),
         'students': students.map((s) => s.toJson()).toList(),
       };
@@ -164,7 +171,18 @@ class AppStore extends ChangeNotifier {
   /// refused it.
   Future<String> exportBackup() async {
     final result = await Storage.exportBackup(exportJson(), backupFileName());
-    return result == 'ok' ? 'ok' : 'blocked';
+    if (result != 'ok') return 'blocked';
+    lastBackupAt = DateTime.now();
+    await persist();
+    return 'ok';
+  }
+
+  /// True when a backup is due: nothing saved yet, or the last one is old.
+  bool get backupOverdue {
+    if (students.isEmpty) return false;
+    final last = lastBackupAt;
+    if (last == null) return true;
+    return DateTime.now().difference(last).inDays >= 14;
   }
 
   /// Returns null on cancel, an error message on failure, '' on success.

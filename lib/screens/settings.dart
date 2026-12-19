@@ -88,7 +88,8 @@ class SettingsScreen extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.save_alt_rounded, color: scheme.primary),
                 title: Text(l.backupCreate),
-                subtitle: Text(l.backupCreateSub),
+                subtitle: Text(
+                    '${l.backupCreateSub}\n${l.lastBackup}: ${store.lastBackupAt == null ? l.neverBackedUp : l.date(store.lastBackupAt!)}'),
                 onTap: () async {
                   final result = await store.exportBackup();
                   if (!context.mounted) return;

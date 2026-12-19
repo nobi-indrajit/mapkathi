@@ -66,6 +66,10 @@ class DashboardScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
+        if (store.backupOverdue) ...[
+          _BackupReminder(store: store, l: l),
+          const SizedBox(height: 14),
+        ],
         if (store.students.isEmpty)
           EmptyState(
             title: l.startFirstStudent,
@@ -401,6 +405,69 @@ class _TodayStrip extends StatelessWidget {
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// A quiet nudge, only while a backup is actually due. It disappears by
+/// itself for a fortnight once he takes one.
+class _BackupReminder extends StatelessWidget {
+  final AppStore store;
+  final L l;
+  const _BackupReminder({required this.store, required this.l});
+
+  Future<void> _take(BuildContext context) async {
+    final result = await store.exportBackup();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(result == 'ok'
+            ? l.backupMade
+            : l.t('এই পেজ থেকে ফাইল নামানো যাচ্ছে না। পেজটি নতুন ট্যাবে খুলে আবার চেষ্টা করুন।',
+                'The page could not save a file. Open it in a new tab and try again.'))));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final last = store.lastBackupAt;
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.shield_outlined, color: scheme.tertiary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(l.backupReminderTitle,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(l.backupReminderBody,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant)),
+          const SizedBox(height: 6),
+          Text(last == null ? l.neverBackedUp : '${l.lastBackup}: ${l.date(last)}',
+              style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.tonalIcon(
+              onPressed: () => _take(context),
+              icon: const Icon(Icons.download_rounded, size: 18),
+              label: Text(l.backupNow),
             ),
           ),
         ],
