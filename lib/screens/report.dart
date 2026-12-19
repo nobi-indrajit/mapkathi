@@ -101,8 +101,9 @@ String buildParentReport(Student s, String batchName, L l,
           : '• A little help holding attention in class would go a long way.');
     }
   }
-  // "Nothing weak" is only worth saying when there is something to judge.
-  if (attention.isEmpty && (rated.isNotEmpty || s.allTopics.isNotEmpty)) {
+  // "Nothing weak" is a claim about subjects, so it needs at least one topic.
+  // A behaviour rating alone says nothing about what he is shaky in.
+  if (attention.isEmpty && s.allTopics.isNotEmpty) {
     attention.add(bn
         ? '• বিশেষ কোনো দুর্বলতা এখন ধরা পড়েনি।'
         : '• No particular weak spot has shown up yet.');

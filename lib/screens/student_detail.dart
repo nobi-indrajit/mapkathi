@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../phone.dart';
 import '../nav.dart';
 import '../store.dart';
 import '../tokens.dart';
@@ -42,8 +43,8 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     final behaviour = student.behaviourSorted;
     // Newest first, straight from the append-only log.
     final sends = store.reportLog.where((e) => e.studentId == student.id).toList();
-    final guardianDigits =
-        student.guardianPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+    final guardianDigits = phoneDialDigits(student.guardianPhone);
+    final canCall = hasPhone(student.guardianPhone);
 
     return Scaffold(
       appBar: AppBar(
@@ -163,7 +164,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                     label: Text(l.makeReport),
                   ),
                 ),
-                if (guardianDigits.isNotEmpty) ...[
+                if (canCall) ...[
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -1018,11 +1019,3 @@ class _NoteSheetState extends State<_NoteSheet> {
   }
 }
 
-/// The number as he used it, grouped so a long run of digits can be read and
-/// checked at a glance. The stored value is untouched.
-String prettyPhone(String digits) {
-  var d = digits;
-  if (d.startsWith('91') && d.length == 12) d = d.substring(2);
-  if (d.length == 10) return '${d.substring(0, 5)} ${d.substring(5)}';
-  return digits;
-}
