@@ -170,23 +170,27 @@ String buildParentReport(Student s, String batchName, L l,
   }
 
   // The summary only ever says what the record can support. With no rated
-  // class and no topic, there is nothing to sum up.
-  if (!s.hasEvidence) {
+  // class and no topic there is nothing to sum up; with absences only, the
+  // behaviour part above has already said the rating is missing, so a summary
+  // here would only repeat it.
+  if (s.hasEvidence) {
+    if (bn) {
+      b.writeln('সামগ্রিক: ${s.attention >= 55
+          ? 'এখন ${s.name}-এর দিকে একটু বেশি নজর দেওয়া দরকার।'
+          : s.attention >= 30
+              ? 'সাধারণভাবে ভালো চলছে, তবে নিয়মিত খেয়াল রাখা দরকার।'
+              : 'ভালোভাবে এগোচ্ছে।'}');
+    } else {
+      b.writeln('Overall: ${s.attention >= 55
+          ? '${s.name} would benefit from a little extra attention right now.'
+          : s.attention >= 30
+              ? 'Going reasonably well, but worth keeping an eye on.'
+              : 'Making good progress.'}');
+    }
+  } else if (s.behaviour.isEmpty) {
     b.writeln(bn
         ? 'সামগ্রিক: এখনও ক্লাসের আচরণ বা টপিক নিয়ে কিছু লেখা হয়নি, তাই সামগ্রিক মন্তব্য দেওয়া যাচ্ছে না।'
         : 'Overall: nothing has been recorded about class behaviour or topics yet, so there is no overall comment to give.');
-  } else if (bn) {
-    b.writeln('সামগ্রিক: ${s.attention >= 55
-        ? 'এখন ${s.name}-এর দিকে একটু বেশি নজর দেওয়া দরকার।'
-        : s.attention >= 30
-            ? 'সাধারণভাবে ভালো চলছে, তবে নিয়মিত খেয়াল রাখা দরকার।'
-            : 'ভালোভাবে এগোচ্ছে।'}');
-  } else {
-    b.writeln('Overall: ${s.attention >= 55
-        ? '${s.name} would benefit from a little extra attention right now.'
-        : s.attention >= 30
-            ? 'Going reasonably well, but worth keeping an eye on.'
-            : 'Making good progress.'}');
   }
 
   final notes = s.notesSorted;

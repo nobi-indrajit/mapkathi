@@ -200,7 +200,7 @@ class AttendanceScreen extends StatelessWidget {
       // into a present with a made-up rating.
       s.behaviour.removeWhere((e) => e.id == entry.id);
       await store.persist();
-      _say(messenger, l, '${s.name} — ${l.present}', () async {
+      _say(messenger, l, '${s.name} — ${l.entryRemoved}', () async {
         s.behaviour.add(entry);
         await store.persist();
       });

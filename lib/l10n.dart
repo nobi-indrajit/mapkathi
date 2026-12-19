@@ -323,6 +323,7 @@ class L {
   String get saved => t('সংরক্ষণ হয়েছে', 'Saved');
   String get undo => t('ফিরিয়ে নিন', 'Undo');
   String get undone => t('ফিরিয়ে নেওয়া হয়েছে', 'Undone');
+  String get entryRemoved => t('এন্ট্রি মুছে দেওয়া হয়েছে', 'Entry removed');
   String get allPresent => t('সবাই এসেছে', 'Everyone present');
   String get quickRating => t('আজকের রেটিং', "Today's rating");
   String get chooseBatch => t('ব্যাচ বেছে নিন', 'Choose a batch');
