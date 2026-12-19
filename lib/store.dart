@@ -242,6 +242,12 @@ class AppStore extends ChangeNotifier {
     final raw = await Storage.importBackup();
     if (raw == null) return null;
     if (raw.trim().isEmpty) return 'failed';
+    // A damaged file of his own deserves "could not be read", not "not ours".
+    try {
+      jsonDecode(raw);
+    } catch (_) {
+      return 'failed';
+    }
     try {
       _load(raw);
     } on FormatException {
