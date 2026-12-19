@@ -52,10 +52,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
         break;
     }
 
-    return ListView(
-      key: const PageStorageKey('students'),
-      padding: kPagePadding,
-      children: [
+    // Lazy: a tuition year is around a hundred students, and building every
+    // card up front is what makes a long list feel heavy.
+    final headers = <Widget>[
         Row(
           children: [
             Expanded(
@@ -116,16 +115,25 @@ class _StudentsScreenState extends State<StudentsScreen> {
           ),
         ],
         const SizedBox(height: 16),
-        if (list.isEmpty)
-          EmptyState(
+        ];
+
+    return ListView.builder(
+      key: const PageStorageKey('students'),
+      padding: kPagePadding,
+      itemCount: headers.length + (list.isEmpty ? 1 : list.length),
+      itemBuilder: (context, i) {
+        if (i < headers.length) return headers[i];
+        if (list.isEmpty) {
+          return EmptyState(
             icon: Icons.people_outline_rounded,
             title: store.students.isEmpty ? l.noStudentsYet : l.nothingFound,
             message: store.students.isEmpty ? l.noStudentsYetBody : l.nothingFoundBody,
             actionLabel: store.students.isEmpty ? l.addStudent : null,
             onAction: store.students.isEmpty ? () => openStudentEditor(context) : null,
-          )
-        else
-          ...list.map((s) => Padding(
+          );
+        }
+        final s = list[i - headers.length];
+        return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: SoftCard(
                   padding: const EdgeInsets.all(14),
@@ -187,8 +195,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
                     ],
                   ),
                 ),
-              )),
-      ],
+              );
+      },
     );
   }
 }

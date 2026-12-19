@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../store.dart';
+import '../tokens.dart';
 import '../widgets.dart';
 
 /// How much of the record goes into the report. A parent reading on WhatsApp
@@ -167,6 +168,11 @@ class _ReportScreenState extends State<ReportScreen> {
   TextEditingController? _controller;
   AppLang? _builtFor;
   ReportLength _length = ReportLength.medium;
+  /// The generated text as it was last built, so we can tell his edits apart
+  /// from ours. If he has typed and then changes the length, we keep his words
+  /// in _edited and offer them back instead of dropping them quietly.
+  String _generated = '';
+  String? _edited;
 
   String _generate(AppStore store, Student? student) => student == null
       ? ''
@@ -208,7 +214,9 @@ class _ReportScreenState extends State<ReportScreen> {
     final student = store.students.where((e) => e.id == widget.studentId).firstOrNull;
     if (_controller == null || _builtFor != l.lang) {
       _controller?.dispose();
-      _controller = TextEditingController(text: _generate(store, student));
+      _generated = _generate(store, student);
+      _controller = TextEditingController(text: _generated);
+      _edited = null;
       _builtFor = l.lang;
     }
     return Scaffold(
@@ -229,10 +237,40 @@ class _ReportScreenState extends State<ReportScreen> {
             selected: {_length},
             showSelectedIcon: false,
             onSelectionChanged: (v) => setState(() {
+              final current = _controller!.text;
+              if (current.trim() != _generated.trim()) _edited = current;
               _length = v.first;
-              _controller!.text = _generate(store, student);
+              _generated = _generate(store, student);
+              _controller!.text = _generated;
             }),
           ),
+          if (_edited != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                borderRadius: BorderRadius.circular(R.sm),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(l.reportRebuilt,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _controller!.text = _edited!;
+                      _generated = _edited!;
+                      _edited = null;
+                    }),
+                    child: Text(l.bringEditsBack),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           SoftCard(
             padding: const EdgeInsets.all(14),
