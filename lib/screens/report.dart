@@ -23,7 +23,7 @@ String buildParentReport(Student s, String batchName) {
   final strongTopics = s.strongTopics.map((t) => t.name).toList();
   b.writeln('ভালো দিক:');
   if (strongSubjects.isNotEmpty) {
-    b.writeln('• ${strongSubjects.join(', ')} বিষয়ে ও বেশ ভালো করছে।');
+    b.writeln('• ${strongSubjects.join(', ')} বিষয়েও বেশ ভালো করছে।');
   }
   if (strongTopics.isNotEmpty) {
     b.writeln('• ${strongTopics.take(4).join(', ')} — এই টপিকগুলোতে আত্মবিশ্বাস ভালো।');
