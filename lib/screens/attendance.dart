@@ -176,13 +176,10 @@ class AttendanceScreen extends StatelessWidget {
 
     if (entry == null) {
       // No entry for that day counts as present, so the tap records him absent.
+      // An absence is a fact about showing up, so it carries no rating at all
+      // rather than a row of ones that would read as "very poor".
       final made = BehaviourEntry(
-          date: DateTime(day.year, day.month, day.day),
-          punctuality: 1,
-          attention: 1,
-          homework: 1,
-          discipline: 1,
-          present: false);
+          date: DateTime(day.year, day.month, day.day), present: false);
       s.behaviour.add(made);
       await store.persist();
       _say(messenger, l, '${s.name} — ${l.absent}', () async {
@@ -193,6 +190,7 @@ class AttendanceScreen extends StatelessWidget {
     }
 
     final wasPresent = entry.present;
+    final wasOverall = entry.overall;
     final wasRatings = [entry.punctuality, entry.attention, entry.homework, entry.discipline];
     if (!wasPresent) {
       // Absent -> no entry. A day with no entry counts as present, so this is
@@ -210,6 +208,7 @@ class AttendanceScreen extends StatelessWidget {
     await store.persist();
     _say(messenger, l, '${s.name} — ${entry.present ? l.present : l.absent}', () async {
       entry.present = wasPresent;
+      entry.overall = wasOverall;
       entry.punctuality = wasRatings[0];
       entry.attention = wasRatings[1];
       entry.homework = wasRatings[2];

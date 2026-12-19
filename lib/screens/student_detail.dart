@@ -132,10 +132,15 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                     student.subjects.isEmpty
                         ? l.t('এখনও নেই', 'None yet')
                         : '${l.fixed(student.subjectAvg)}${l.outOf5}'),
+                // The label says which average it is: the four aspects when he
+                // rated them, otherwise the register's single rating. Days with
+                // no rating contribute nothing.
                 _kv(
                     context,
-                    l.behaviourAverage,
-                    student.presentBehaviour.isNotEmpty
+                    student.behaviourAvgFromDimensions
+                        ? l.behaviourAverage
+                        : l.behaviourOverall,
+                    student.behaviourAvg > 0
                         ? '${l.fixed(student.behaviourAvg)}${l.outOf5}'
                         : student.absenceCount > 0
                             ? l.absencesCount(student.absenceCount)
@@ -153,7 +158,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                 // Two points make a line, not a trend, and one point makes a
                 // strip with a dot at each end that looks like a chart that
                 // failed to load. Three entries is the first honest trend.
-                if (behaviour.length >= 3) ...[
+                if (behaviour.where((b) => b.hasRating).length >= 3) ...[
                   const SizedBox(height: 14),
                   Text(l.behaviourTrend,
                       style: Theme.of(context)
@@ -161,7 +166,12 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                           .bodySmall
                           ?.copyWith(color: scheme.onSurfaceVariant)),
                   const SizedBox(height: 6),
-                  Sparkline(behaviour.reversed.map((b) => b.mean).toList()),
+                  Sparkline(behaviour
+                      .where((b) => b.hasRating)
+                      .toList()
+                      .reversed
+                      .map((b) => b.rating!)
+                      .toList()),
                 ],
                 const SizedBox(height: 16),
                 SizedBox(
@@ -293,8 +303,13 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                                     ?.copyWith(fontWeight: FontWeight.w700)),
                             const Spacer(),
                             Pill(
-                                '${l.t('গড়', 'Avg')} ${l.fixed(b.mean)}${l.outOf5}',
-                                color: ratingColor(b.mean.round())),
+                                b.hasRating
+                                    ? '${b.hasDimensions ? l.t('গড়', 'Avg') : l.overallBehaviour} '
+                                        '${l.fixed(b.rating!)}${l.outOf5}'
+                                    : (b.present ? l.attendanceOnly : l.absent),
+                                color: b.hasRating
+                                    ? ratingColor(b.rating!.round())
+                                    : scheme.onSurfaceVariant),
                             SizedBox(
                               width: 30,
                               height: 30,
@@ -334,10 +349,21 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        _scoreRow(context, l.punctualityShort, b.punctuality, l),
-                        _scoreRow(context, l.attentionShort, b.attention, l),
-                        _scoreRow(context, l.homeworkShort, b.homework, l),
-                        _scoreRow(context, l.disciplineShort, b.discipline, l),
+                        // The four bars only when he actually rated the four
+                        // aspects. A register save has one rating, and four
+                        // bars at zero would read as four bad scores.
+                        if (b.hasDimensions) ...[
+                          _scoreRow(context, l.punctualityShort, b.punctuality, l),
+                          _scoreRow(context, l.attentionShort, b.attention, l),
+                          _scoreRow(context, l.homeworkShort, b.homework, l),
+                          _scoreRow(context, l.disciplineShort, b.discipline, l),
+                        ] else
+                          Text(
+                              b.present ? l.attendanceOnly : l.absent,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant)),
                         if (b.note.trim().isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Text(b.note, style: Theme.of(context).textTheme.bodySmall),
@@ -879,10 +905,12 @@ class _BehaviourSheetState extends State<_BehaviourSheet> {
     super.initState();
     final e = widget.initial;
     _date = e?.date ?? DateTime.now();
-    _punctuality = e?.punctuality ?? 4;
-    _attention = e?.attention ?? 4;
-    _homework = e?.homework ?? 4;
-    _discipline = e?.discipline ?? 4;
+    // A day saved from the register carries 0 ("not rated"), and 0 is below
+    // the slider's minimum, so an edit starts those sliders at 4.
+    _punctuality = (e?.punctuality ?? 0) > 0 ? e!.punctuality : 4;
+    _attention = (e?.attention ?? 0) > 0 ? e!.attention : 4;
+    _homework = (e?.homework ?? 0) > 0 ? e!.homework : 4;
+    _discipline = (e?.discipline ?? 0) > 0 ? e!.discipline : 4;
     _note.text = e?.note ?? '';
   }
 
@@ -946,6 +974,7 @@ class _BehaviourSheetState extends State<_BehaviourSheet> {
                     attention: _attention,
                     homework: _homework,
                     discipline: _discipline,
+                    overall: widget.initial?.overall ?? 0,
                     note: _note.text.trim(),
                     present: widget.initial?.present ?? true,
                   ),

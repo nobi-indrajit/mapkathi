@@ -182,6 +182,10 @@ class L {
   String get strongTopicCount => t('শক্ত টপিক', 'Strong topics');
   String get subjectAverage => t('বিষয়ের গড়', 'Subject average');
   String get behaviourAverage => t('আচরণের গড় (শেষ ৫)', 'Behaviour average (last 5)');
+  String get behaviourDims => t('আচরণ (চার দিকের গড়)', 'Behaviour (4 aspects)');
+  String get behaviourOverall => t('আচরণ (সামগ্রিক)', 'Behaviour (overall)');
+  String get overallBehaviour => t('সামগ্রিক আচরণ', 'Overall behaviour');
+  String get attendanceOnly => t('শুধু উপস্থিতি', 'Attendance only');
   String get behaviourTrend => t('আচরণের ধারা', 'Behaviour trend');
   String get outOf5 => t('/৫', '/5');
   // Joined to the number, the way every other count in the app reads.

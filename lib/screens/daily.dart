@@ -22,7 +22,10 @@ class DailyMarkingScreen extends StatefulWidget {
 
 class _Row {
   bool present = true;
-  int rating = 4;
+
+  /// 0 means he left the rating alone. The register only records what he
+  /// actually tapped: a save with no rating stores attendance, not a guess.
+  int overall = 0;
 }
 
 class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
@@ -63,22 +66,12 @@ class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
     final entries = <String, BehaviourEntry>{};
     for (final s in students) {
       final row = _rowFor(s.id);
+      // One tap cannot rate the four aspects separately, so it writes the
+      // entry's own overall rating and leaves the aspects for the student
+      // screen. An untouched row stores attendance and nothing else.
       entries[s.id] = row.present
-          ? BehaviourEntry(
-              date: now,
-              punctuality: row.rating,
-              attention: row.rating,
-              homework: row.rating,
-              discipline: row.rating,
-            )
-          : BehaviourEntry(
-              date: now,
-              punctuality: 1,
-              attention: 1,
-              homework: 1,
-              discipline: 1,
-              present: false,
-            );
+          ? BehaviourEntry(date: now, overall: row.overall)
+          : BehaviourEntry(date: now, present: false);
     }
     final ids = await store.saveEntries(entries);
     if (!mounted) return;
@@ -243,17 +236,21 @@ class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
                                           onTap: () {
                                             HapticFeedback.selectionClick();
                                             setState(() {
-                                              row.rating = star;
+                                              // Tapping the same dot again
+                                              // clears it, so "I am not rating
+                                              // today" is a thing he can say.
+                                              row.overall =
+                                                  row.overall == star ? 0 : star;
                                               _touched = true;
                                             });
                                           },
                                           child: Center(
                                             child: Icon(
-                                              star <= row.rating
+                                              star <= row.overall
                                                   ? Icons.circle_rounded
                                                   : Icons.circle_outlined,
                                               size: 20,
-                                              color: star <= row.rating
+                                              color: star <= row.overall
                                                   ? scheme.primary
                                                   : scheme.outlineVariant,
                                             ),

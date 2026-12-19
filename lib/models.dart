@@ -124,10 +124,20 @@ class SubjectRecord {
 class BehaviourEntry {
   String id;
   DateTime date;
-  int punctuality; // 1..5
+
+  /// The four aspects he rates one at a time on the student screen. 0 means
+  /// "not rated", never a low score. A save from the daily register leaves
+  /// all four at 0, because one tap cannot tell these four apart.
+  int punctuality;
   int attention;
   int homework;
   int discipline;
+
+  /// The register's own single rating, written by the daily screen. 0 means
+  /// "not rated" and every reader must treat it that way: averages, the trend,
+  /// the report and the attention score skip it instead of counting a zero.
+  int overall;
+
   String note;
 
   /// False when the student was not in class at all. Absent days stay in the
@@ -137,15 +147,39 @@ class BehaviourEntry {
   BehaviourEntry({
     String? id,
     required this.date,
-    this.punctuality = 3,
-    this.attention = 3,
-    this.homework = 3,
-    this.discipline = 3,
+    this.punctuality = 0,
+    this.attention = 0,
+    this.homework = 0,
+    this.discipline = 0,
+    this.overall = 0,
     this.note = '',
     this.present = true,
   }) : id = id ?? newId();
 
-  double get mean => (punctuality + attention + homework + discipline) / 4.0;
+  /// True when at least one of the four aspects carries a rating.
+  bool get hasDimensions =>
+      punctuality > 0 || attention > 0 || homework > 0 || discipline > 0;
+
+  List<int> get dimensionValues =>
+      [punctuality, attention, homework, discipline].where((v) => v > 0).toList();
+
+  /// The four aspects averaged, or null when none of them was rated.
+  double? get dimensionMean {
+    final values = dimensionValues;
+    if (values.isEmpty) return null;
+    return values.reduce((a, b) => a + b) / values.length;
+  }
+
+  bool get hasRating => hasDimensions || overall > 0;
+
+  /// The single number this entry adds to an average: the four aspects when
+  /// they were rated, otherwise the register's overall rating, otherwise null
+  /// for a day that only records attendance.
+  double? get rating {
+    final dims = dimensionMean;
+    if (dims != null) return dims;
+    return overall > 0 ? overall.toDouble() : null;
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -154,17 +188,22 @@ class BehaviourEntry {
         'attention': attention,
         'homework': homework,
         'discipline': discipline,
+        'overall': overall,
         'note': note,
         'present': present,
       };
 
+  /// Additive only: 'overall' is new and absent from files written before the
+  /// register stopped guessing. Those files carry 1..5 in the four aspects and
+  /// load exactly as they were, so an update never costs him an entry.
   factory BehaviourEntry.fromJson(Map<String, dynamic> j) => BehaviourEntry(
         id: asStr(j['id'], newId()),
         date: DateTime.tryParse(asStr(j['date'])) ?? DateTime.now(),
-        punctuality: asInt(j['punctuality'], 3).clamp(1, 5),
-        attention: asInt(j['attention'], 3).clamp(1, 5),
-        homework: asInt(j['homework'], 3).clamp(1, 5),
-        discipline: asInt(j['discipline'], 3).clamp(1, 5),
+        punctuality: asInt(j['punctuality'], 0).clamp(0, 5),
+        attention: asInt(j['attention'], 0).clamp(0, 5),
+        homework: asInt(j['homework'], 0).clamp(0, 5),
+        discipline: asInt(j['discipline'], 0).clamp(0, 5),
+        overall: asInt(j['overall'], 0).clamp(0, 5),
         note: asStr(j['note']),
         present: j['present'] != false,
       );
@@ -303,13 +342,23 @@ class Student {
 
   int get absenceCount => behaviour.where((e) => !e.present).length;
 
+  /// Only days that actually carry a rating. An attendance-only day, and an
+  /// absence, are facts about showing up, not scores.
+  List<BehaviourEntry> get ratedBehaviour =>
+      presentBehaviour.where((e) => e.hasRating).toList();
+
   double get behaviourAvg {
-    final recent = recentBehaviour;
+    final recent = ratedBehaviour.take(5).toList();
     if (recent.isEmpty) return 0;
-    return recent.fold<double>(0, (a, b) => a + b.mean) / recent.length;
+    return recent.fold<double>(0, (a, b) => a + b.rating!) / recent.length;
   }
 
-  double get latestBehaviour => behaviourSorted.isEmpty ? 0 : behaviourSorted.first.mean;
+  /// True when the average above comes from the four aspects rather than the
+  /// register's single rating, so a screen can say which one it is showing.
+  bool get behaviourAvgFromDimensions =>
+      ratedBehaviour.take(5).any((e) => e.hasDimensions);
+
+  double get latestBehaviour => ratedBehaviour.isEmpty ? 0 : ratedBehaviour.first.rating!;
 
   /// Any entry counts, present or absent: a week of absences must not look
   /// like a week of no data.
@@ -360,12 +409,14 @@ class Student {
     // evidence to put someone on the attention list.
     if (presentBehaviour.isEmpty && allTopics.isEmpty) return 20;
     final parts = <List<double>>[];
-    if (presentBehaviour.isNotEmpty) {
-      final recent = recentBehaviour;
-      final worst = recent
-          .map((e) => [e.punctuality, e.attention, e.homework, e.discipline]
-              .reduce((a, b) => a < b ? a : b))
-          .reduce((a, b) => a < b ? a : b);
+    final rated = ratedBehaviour;
+    if (rated.isNotEmpty) {
+      // The weakest rated thing in the recent window: the lowest of the four
+      // aspects when they exist, otherwise the register's overall rating.
+      final worst = rated.take(5).map((e) {
+        final values = e.dimensionValues;
+        return values.isEmpty ? e.overall : values.reduce((a, b) => a < b ? a : b);
+      }).reduce((a, b) => a < b ? a : b);
       parts.add([behaviourAvg / 5 * 40, 40]);
       parts.add([worst / 5 * 20, 20]);
     }

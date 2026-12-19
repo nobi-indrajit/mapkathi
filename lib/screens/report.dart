@@ -42,9 +42,10 @@ String buildParentReport(Student s, String batchName, L l,
   final strongSubjects =
       s.subjects.where((x) => x.strength >= 4).map((x) => x.name).take(cap).toList();
   final strongTopics = s.strongTopics.map((t) => t.name).take(cap).toList();
-  // Only classes that were actually rated. An absence day has no ratings, so it
-  // is not evidence of good behaviour and must never be counted as a zero.
-  final rated = s.presentBehaviour;
+  // Only classes that were actually rated. An absence day, and a day the
+  // register saved with attendance only, carry no rating: they are not
+  // evidence of good behaviour and must never be counted as a zero.
+  final rated = s.presentBehaviour.where((e) => e.hasRating).toList();
   final window = s.behaviourSorted.take(5).toList();
   final absences = window.where((e) => !e.present).length;
 
@@ -60,7 +61,7 @@ String buildParentReport(Student s, String batchName, L l,
         : '• Confident on ${strongTopics.join(', ')}.');
   }
   if (rated.isNotEmpty) {
-    final veryGood = rated.where((e) => e.mean >= 4).length;
+    final veryGood = rated.where((e) => (e.rating ?? 0) >= 4).length;
     if (veryGood > 0) {
       good.add(bn
           ? (rated.length == 1
@@ -86,23 +87,42 @@ String buildParentReport(Student s, String batchName, L l,
         ? '• $names — এখানে বারবার আটকে যাচ্ছে।'
         : '• Keeps getting stuck on $names.');
   }
-  if (rated.isNotEmpty) {
-    double avgOf(int Function(BehaviourEntry) pick) =>
-        rated.map(pick).reduce((a, c) => a + c) / rated.length;
-    if (avgOf((e) => e.punctuality) < 3.5) {
+  // A line about one aspect is only honest when he rated that aspect, and the
+  // average is over the days that carry it, never over days that do not.
+  double? avgDimension(int Function(BehaviourEntry) pick) {
+    final values = rated.map(pick).where((v) => v > 0).toList();
+    if (values.isEmpty) return null;
+    return values.reduce((a, c) => a + c) / values.length;
+  }
+
+  final punctualAvg = avgDimension((e) => e.punctuality);
+  final homeworkAvg = avgDimension((e) => e.homework);
+  final disciplineAvg = avgDimension((e) => e.discipline);
+  if (punctualAvg != null && punctualAvg < 3.5) {
+    attention.add(bn
+        ? '• ক্লাসে সময়মতো আসার দিকে নজর দিতে হবে।'
+        : '• Arriving on time needs attention.');
+  }
+  if (homeworkAvg != null && homeworkAvg < 3.5) {
+    attention.add(bn
+        ? '• বাড়ির কাজ নিয়মিত জমা দেওয়ার অভ্যাস গড়ে তুলতে হবে।'
+        : '• Homework needs to become a regular habit.');
+  }
+  if (disciplineAvg != null && disciplineAvg < 3.5) {
+    attention.add(bn
+        ? '• ক্লাসে মনোযোগ ধরে রাখতে একটু সাহায্য দরকার।'
+        : '• A little help holding attention in class would go a long way.');
+  }
+  // With only the register's single rating there is no aspect to name, so a
+  // low overall rating is said plainly instead of being split into four.
+  final overallOnly = rated.where((e) => !e.hasDimensions).toList();
+  if (overallOnly.isNotEmpty) {
+    final overallAvg =
+        overallOnly.fold<double>(0, (a, e) => a + e.overall) / overallOnly.length;
+    if (overallAvg < 3.0) {
       attention.add(bn
-          ? '• ক্লাসে সময়মতো আসার দিকে নজর দিতে হবে।'
-          : '• Arriving on time needs attention.');
-    }
-    if (avgOf((e) => e.homework) < 3.5) {
-      attention.add(bn
-          ? '• বাড়ির কাজ নিয়মিত জমা দেওয়ার অভ্যাস গড়ে তুলতে হবে।'
-          : '• Homework needs to become a regular habit.');
-    }
-    if (avgOf((e) => e.discipline) < 3.5) {
-      attention.add(bn
-          ? '• ক্লাসে মনোযোগ ধরে রাখতে একটু সাহায্য দরকার।'
-          : '• A little help holding attention in class would go a long way.');
+          ? '• ক্লাসে আচরণ নিয়ে নিয়মিত খেয়াল রাখতে হবে।'
+          : '• Behaviour in class needs regular attention.');
     }
   }
   // "Nothing weak" is a claim about subjects, so it needs at least one topic.
@@ -147,8 +167,6 @@ String buildParentReport(Student s, String batchName, L l,
         : 'Class behaviour has not been rated yet, so there is no behaviour score to give.');
   } else {
     if (behaviour.isNotEmpty) behaviour.add('');
-    double avgOf(int Function(BehaviourEntry) pick) =>
-        rated.map(pick).reduce((a, c) => a + c) / rated.length;
     behaviour.add(bn
         ? (rated.length == 1
             ? 'আচরণ (গত ক্লাসের স্কোর, ৫-এ):'
@@ -156,10 +174,27 @@ String buildParentReport(Student s, String batchName, L l,
         : (rated.length == 1
             ? 'Behaviour (last class, out of 5):'
             : 'Behaviour (average of the last ${rated.length} classes, out of 5):'));
-    behaviour.add('• ${l.punctuality}: ${l.fixed(avgOf((e) => e.punctuality))}');
-    behaviour.add('• ${l.attention}: ${l.fixed(avgOf((e) => e.attention))}');
-    behaviour.add('• ${l.homework}: ${l.fixed(avgOf((e) => e.homework))}');
-    behaviour.add('• ${l.discipline}: ${l.fixed(avgOf((e) => e.discipline))}');
+    // The four aspect lines appear only when he rated the four aspects. A
+    // report built on the register's single rating says that one number, so it
+    // never claims four scores it does not have.
+    if (punctualAvg != null) {
+      behaviour.add('• ${l.punctuality}: ${l.fixed(punctualAvg)}');
+    }
+    if (avgDimension((e) => e.attention) != null) {
+      behaviour.add(
+          '• ${l.attention}: ${l.fixed(avgDimension((e) => e.attention)!)}');
+    }
+    if (homeworkAvg != null) {
+      behaviour.add('• ${l.homework}: ${l.fixed(homeworkAvg)}');
+    }
+    if (disciplineAvg != null) {
+      behaviour.add('• ${l.discipline}: ${l.fixed(disciplineAvg)}');
+    }
+    if (overallOnly.isNotEmpty) {
+      final overallAvg =
+          overallOnly.fold<double>(0, (a, e) => a + e.overall) / overallOnly.length;
+      behaviour.add('• ${l.overallBehaviour}: ${l.fixed(overallAvg)}');
+    }
   }
 
   // A heading with nothing under it reads as a broken screen, so a section only
@@ -189,7 +224,9 @@ String buildParentReport(Student s, String batchName, L l,
   // class and no topic there is nothing to sum up; with absences only, the
   // behaviour part above has already said the rating is missing, so a summary
   // here would only repeat it.
-  if (s.hasEvidence) {
+  // Attendance alone is not progress. A summary that says "going well" needs a
+  // rating or a topic behind it, or it is the app guessing on his behalf.
+  if (rated.isNotEmpty || s.allTopics.isNotEmpty) {
     if (bn) {
       b.writeln('সামগ্রিক: ${s.attention >= 55
           ? 'এখন ${bnGenitive(s.name)} দিকে একটু বেশি নজর দেওয়া দরকার।'

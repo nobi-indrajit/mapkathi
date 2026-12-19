@@ -148,10 +148,13 @@ class _AttentionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final weak = student.weakTopics.take(2).map((t) => t.name).join(', ');
+    // Only a rated day produces a behaviour line here. Attendance alone has
+    // no score, and the label says which kind of average it is.
     final reason = weak.isNotEmpty
         ? '${l.weak}: $weak'
-        : student.presentBehaviour.isNotEmpty
-            ? '${l.behaviour} ${l.fixed(student.behaviourAvg)}${l.outOf5}'
+        : student.behaviourAvg > 0
+            ? '${student.behaviourAvgFromDimensions ? l.behaviourDims : l.behaviourOverall} '
+                '${l.fixed(student.behaviourAvg)}${l.outOf5}'
             : student.absenceCount > 0
                 ? l.absencesCount(student.absenceCount)
                 : l.t('এখনও আচরণ লেখা হয়নি', 'No behaviour recorded yet');
