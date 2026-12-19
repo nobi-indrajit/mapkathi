@@ -42,96 +42,126 @@ String buildParentReport(Student s, String batchName, L l,
   final strongSubjects =
       s.subjects.where((x) => x.strength >= 4).map((x) => x.name).take(cap).toList();
   final strongTopics = s.strongTopics.map((t) => t.name).take(cap).toList();
-  b.writeln(bn ? 'ভালো দিক:' : 'Doing well:');
+  // Only classes that were actually rated. An absence day has no ratings, so it
+  // is not evidence of good behaviour and must never be counted as a zero.
+  final rated = s.presentBehaviour;
+  final window = s.behaviourSorted.take(5).toList();
+  final absences = window.where((e) => !e.present).length;
+
+  final good = <String>[];
   if (strongSubjects.isNotEmpty) {
-    b.writeln(bn
+    good.add(bn
         ? '• ${strongSubjects.join(', ')} বিষয়েও বেশ ভালো করছে।'
         : '• Comfortable with ${strongSubjects.join(', ')}.');
   }
   if (strongTopics.isNotEmpty) {
-    b.writeln(bn
+    good.add(bn
         ? '• ${strongTopics.join(', ')} — এই টপিকগুলোতে আত্মবিশ্বাস ভালো।'
         : '• Confident on ${strongTopics.join(', ')}.');
   }
-  // Only classes that were actually rated. An absence day has no ratings, so it
-  // is not evidence of good behaviour and must never be counted as a zero.
-  final rated = s.presentBehaviour;
   if (rated.isNotEmpty) {
-    final good = rated.where((e) => e.mean >= 4).length;
-    if (good > 0) {
-      b.writeln(bn
-          ? '• শেষ ${l.n(rated.length)} ক্লাসের মধ্যে ${l.n(good)} দিনে আচরণ খুব ভালো ছিল।'
-          : '• Behave very well in $good of the last ${rated.length == 1 ? 'class' : '${rated.length} classes'}.');
+    final veryGood = rated.where((e) => e.mean >= 4).length;
+    if (veryGood > 0) {
+      good.add(bn
+          ? '• শেষ ${l.n(rated.length)} ক্লাসের মধ্যে ${l.n(veryGood)} দিনে আচরণ খুব ভালো ছিল।'
+          : '• Behave very well in $veryGood of the last ${rated.length == 1 ? 'class' : '${rated.length} classes'}.');
     }
   }
-  if (strongSubjects.isEmpty && strongTopics.isEmpty && rated.isEmpty) {
-    b.writeln(bn
-        ? '• এখনও বিস্তারিত তথ্য যোগ করা হয়নি, তাই এখানে কিছু লেখা যাচ্ছে না।'
-        : '• Not enough recorded yet to say anything here.');
-  }
-  b.writeln();
 
-  b.writeln(bn ? 'আরও মনোযোগ দরকার:' : 'Needs more attention:');
+  final attention = <String>[];
   final weakSubjects =
       s.subjects.where((x) => x.strength <= 2).map((x) => x.name).take(cap).toList();
   if (weakSubjects.isNotEmpty) {
-    b.writeln(bn
+    attention.add(bn
         ? '• ${weakSubjects.join(', ')} বিষয়ে একটু বেশি সময় দিতে হবে।'
         : '• ${weakSubjects.join(', ')} needs a little more time.');
   }
   if (s.weakTopics.isNotEmpty) {
     final names = s.weakTopics.take(cap).map((t) => t.name).join(', ');
-    b.writeln(bn
+    attention.add(bn
         ? '• $names — এখানে বারবার আটকে যাচ্ছে।'
         : '• Keeps getting stuck on $names.');
   }
   if (rated.isNotEmpty) {
     double avgOf(int Function(BehaviourEntry) pick) =>
         rated.map(pick).reduce((a, c) => a + c) / rated.length;
-    final punctual = avgOf((e) => e.punctuality);
-    final homework = avgOf((e) => e.homework);
-    final discipline = avgOf((e) => e.discipline);
-    if (punctual < 3.5) {
-      b.writeln(bn
+    if (avgOf((e) => e.punctuality) < 3.5) {
+      attention.add(bn
           ? '• ক্লাসে সময়মতো আসার দিকে নজর দিতে হবে।'
           : '• Arriving on time needs attention.');
     }
-    if (homework < 3.5) {
-      b.writeln(bn
+    if (avgOf((e) => e.homework) < 3.5) {
+      attention.add(bn
           ? '• বাড়ির কাজ নিয়মিত জমা দেওয়ার অভ্যাস গড়ে তুলতে হবে।'
           : '• Homework needs to become a regular habit.');
     }
-    if (discipline < 3.5) {
-      b.writeln(bn
+    if (avgOf((e) => e.discipline) < 3.5) {
+      attention.add(bn
           ? '• ক্লাসে মনোযোগ ধরে রাখতে একটু সাহায্য দরকার।'
           : '• A little help holding attention in class would go a long way.');
     }
   }
-  if (weakSubjects.isEmpty && s.weakTopics.isEmpty && rated.isEmpty) {
-    // Nothing weak has been recorded, but nothing has been recorded at all -
-    // claiming "no weak spot" here would be reassurance with no evidence.
-  } else if (weakSubjects.isEmpty && s.weakTopics.isEmpty) {
-    b.writeln(bn
+  // "Nothing weak" is only worth saying when there is something to judge.
+  if (attention.isEmpty && (rated.isNotEmpty || s.allTopics.isNotEmpty)) {
+    attention.add(bn
         ? '• বিশেষ কোনো দুর্বলতা এখন ধরা পড়েনি।'
         : '• No particular weak spot has shown up yet.');
   }
-  b.writeln();
 
+  // The behaviour part states what happened, then what it scored. An absence is
+  // a fact, not a judgement, so it sits here rather than under "needs attention".
+  final behaviour = <String>[];
+  if (absences > 0) {
+    if (window.length == 1) {
+      behaviour.add(bn
+          ? '• শেষ ক্লাসে উপস্থিত ছিলেন না।'
+          : '• Was not present in the last class.');
+    } else if (absences == window.length) {
+      behaviour.add(bn
+          ? '• শেষ ${l.n(window.length)} ক্লাসের কোনোটিতেই উপস্থিত ছিলেন না।'
+          : '• Was not present in any of the last ${window.length} classes.');
+    } else {
+      behaviour.add(bn
+          ? '• শেষ ${l.n(window.length)} ক্লাসের মধ্যে ${l.n(absences)} ক্লাসে উপস্থিত ছিলেন না।'
+          : '• Was not present in $absences of the last ${window.length} classes.');
+    }
+  }
   if (rated.isEmpty) {
-    b.writeln(bn
+    behaviour.add(bn
         ? 'ক্লাসের আচরণের রেটিং এখনও লেখা হয়নি, তাই আচরণের স্কোর দেওয়া যাচ্ছে না।'
         : 'Class behaviour has not been rated yet, so there is no behaviour score to give.');
-    b.writeln();
   } else {
     double avgOf(int Function(BehaviourEntry) pick) =>
         rated.map(pick).reduce((a, c) => a + c) / rated.length;
-    b.writeln(bn
+    behaviour.add(bn
         ? 'আচরণ (শেষ ${l.n(rated.length)} ক্লাসের গড়, ৫-এ):'
         : 'Behaviour (average of the last ${rated.length == 1 ? 'class' : '${rated.length} classes'}, out of 5):');
-    b.writeln('• ${l.punctuality}: ${l.fixed(avgOf((e) => e.punctuality))}');
-    b.writeln('• ${l.attention}: ${l.fixed(avgOf((e) => e.attention))}');
-    b.writeln('• ${l.homework}: ${l.fixed(avgOf((e) => e.homework))}');
-    b.writeln('• ${l.discipline}: ${l.fixed(avgOf((e) => e.discipline))}');
+    behaviour.add('• ${l.punctuality}: ${l.fixed(avgOf((e) => e.punctuality))}');
+    behaviour.add('• ${l.attention}: ${l.fixed(avgOf((e) => e.attention))}');
+    behaviour.add('• ${l.homework}: ${l.fixed(avgOf((e) => e.homework))}');
+    behaviour.add('• ${l.discipline}: ${l.fixed(avgOf((e) => e.discipline))}');
+  }
+
+  // A heading with nothing under it reads as a broken screen, so a section only
+  // appears when it has something to say.
+  if (good.isNotEmpty) {
+    b.writeln(bn ? 'ভালো দিক:' : 'Doing well:');
+    good.forEach(b.writeln);
+    b.writeln();
+  }
+  if (attention.isNotEmpty) {
+    b.writeln(bn ? 'আরও মনোযোগ দরকার:' : 'Needs more attention:');
+    attention.forEach(b.writeln);
+    b.writeln();
+  }
+  if (behaviour.isNotEmpty) {
+    behaviour.forEach(b.writeln);
+    b.writeln();
+  }
+  if (good.isEmpty && attention.isEmpty && behaviour.isEmpty) {
+    b.writeln(bn
+        ? 'এখনও বিস্তারিত তথ্য যোগ করা হয়নি, তাই এখানে কিছু লেখা যাচ্ছে না।'
+        : 'Not enough recorded yet to say anything here.');
     b.writeln();
   }
 
