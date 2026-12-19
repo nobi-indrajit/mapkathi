@@ -110,6 +110,15 @@ class L {
   String get noteEdit => t('নোট সম্পাদনা', 'Edit note');
   String noteDeleted(String date) =>
       t('$date-এর নোট মুছে ফেলা হয়েছে', 'Note of $date deleted');
+  String get weakTopicsTitle => t('দুর্বল টপিক', 'Weak topics');
+  String get weakTopicsSub => t(
+      'এই ব্যাচে কোন টপিক কাঁচা, আর কত জনের কাছে - ক্লাসে কী নেবেন ঠিক করতে',
+      'Which topics are shaky in this batch and for how many students');
+  String get notEnoughTopics => t(
+      'এখনও যথেষ্ট তথ্য নেই। দু-তিন জনের টপিক লিখলে এখানে তালিকা আসবে।',
+      'Not enough to say yet. Add topics for two or three students and the list appears here.');
+  String get noWeakTopics =>
+      t('এই ব্যাচে এখনও কোনো দুর্বল টপিক নেই', 'No weak topics in this batch yet');
   String get attendance => t('হাজিরা', 'Attendance');
   String get attendanceSub => t(
       'শেষ কয়েকটি ক্লাসে কে এসেছে, কে আসেনি - প্রতিদিনের এন্ট্রি থেকেই তৈরি',
