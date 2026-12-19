@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'l10n.dart';
+
 const Color kSeed = Color(0xFF2F6F5E);
 
 ThemeData buildTheme(Brightness brightness, ColorScheme? dynamicScheme) {
@@ -56,8 +58,8 @@ Color attentionColor(int score) {
   return const Color(0xFF2E9168);
 }
 
-String attentionLabel(int score) {
-  if (score >= 55) return 'এখনই নজর দরকার';
-  if (score >= 30) return 'নজর দরকার';
-  return 'ভালো চলছে';
+String attentionLabel(L l, int score) {
+  if (score >= 55) return l.attentionNow;
+  if (score >= 30) return l.attentionSoon;
+  return l.goingWell;
 }

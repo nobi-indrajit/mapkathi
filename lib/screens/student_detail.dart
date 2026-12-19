@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -21,9 +22,10 @@ class StudentDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
+    final l = store.l;
     final student = store.students.where((s) => s.id == studentId).firstOrNull;
     if (student == null) {
-      return const Scaffold(body: Center(child: Text('ছাত্র পাওয়া যায়নি')));
+      return Scaffold(body: Center(child: Text(l.studentGone)));
     }
     final scheme = Theme.of(context).colorScheme;
     final behaviour = student.behaviourSorted;
@@ -33,7 +35,7 @@ class StudentDetailScreen extends StatelessWidget {
         title: Text(student.name),
         actions: [
           IconButton(
-            tooltip: 'সম্পাদনা',
+            tooltip: l.edit,
             onPressed: () => openStudentEditor(context, student: student),
             icon: const Icon(Icons.edit_outlined),
           ),
@@ -43,11 +45,15 @@ class StudentDetailScreen extends StatelessWidget {
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: const Text('ছাত্র মুছে ফেলবেন?'),
-                    content: Text('${student.name}-এর সব তথ্য, নোট আর রেকর্ড মুছে যাবে।'),
+                    title: Text(l.deleteStudentTitle),
+                    content: Text(l.deleteStudentConfirm(student.name)),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('না')),
-                      FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('মুছুন')),
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: Text(l.no)),
+                      FilledButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: Text(l.delete)),
                     ],
                   ),
                 );
@@ -57,9 +63,7 @@ class StudentDetailScreen extends StatelessWidget {
                 }
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'delete', child: Text('ছাত্র মুছে ফেলুন')),
-            ],
+            itemBuilder: (_) => [PopupMenuItem(value: 'delete', child: Text(l.deleteStudent))],
           ),
         ],
       ),
@@ -72,7 +76,7 @@ class StudentDetailScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    ScoreRing(student.attention, size: 62, caption: 'নজর'),
+                    ScoreRing(student.attention, size: 62, caption: l.attentionCaption, l: l),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(
@@ -87,9 +91,9 @@ class StudentDetailScreen extends StatelessWidget {
                           Text(
                             [
                               if (student.className.isNotEmpty) student.className,
-                              store.batchName(student.batchId),
+                              store.batchName(student.batchId, l),
                               if (student.guardianName.isNotEmpty)
-                                'অভিভাবক: ${student.guardianName}',
+                                '${l.guardian}: ${student.guardianName}',
                             ].join(' • '),
                             style: Theme.of(context)
                                 .textTheme
@@ -97,7 +101,7 @@ class StudentDetailScreen extends StatelessWidget {
                                 ?.copyWith(color: scheme.onSurfaceVariant),
                           ),
                           const SizedBox(height: 8),
-                          Pill(attentionLabel(student.attention),
+                          Pill(attentionLabel(l, student.attention),
                               color: attentionColor(student.attention)),
                         ],
                       ),
@@ -105,19 +109,29 @@ class StudentDetailScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                _kv(context, 'বিষয়ের গড়', student.subjects.isEmpty
-                    ? 'এখনও নেই'
-                    : '${bnFixed(student.subjectAvg)}/৫'),
-                _kv(context, 'আচরণের গড় (শেষ ৫)', student.behaviour.isEmpty
-                    ? 'এখনও নেই'
-                    : '${bnFixed(student.behaviourAvg)}/৫'),
-                _kv(context, 'দুর্বল টপিক', '${bn(student.weakTopics.length)} টি'),
-                _kv(context, 'শক্ত টপিক', '${bn(student.strongTopics.length)} টি'),
+                _kv(
+                    context,
+                    l.subjectAverage,
+                    student.subjects.isEmpty
+                        ? l.t('এখনও নেই', 'None yet')
+                        : '${l.fixed(student.subjectAvg)}${l.outOf5}'),
+                _kv(
+                    context,
+                    l.behaviourAverage,
+                    student.behaviour.isEmpty
+                        ? l.t('এখনও নেই', 'None yet')
+                        : '${l.fixed(student.behaviourAvg)}${l.outOf5}'),
+                _kv(context, l.weakTopicCount,
+                    '${l.n(student.weakTopics.length)}${l.topicCountSuffix}'),
+                _kv(context, l.strongTopicCount,
+                    '${l.n(student.strongTopics.length)}${l.topicCountSuffix}'),
                 if (behaviour.isNotEmpty) ...[
                   const SizedBox(height: 14),
-                  Text('আচরণের ধারা',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant)),
+                  Text(l.behaviourTrend,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant)),
                   const SizedBox(height: 6),
                   Sparkline(behaviour.reversed.map((b) => b.mean).toList()),
                 ],
@@ -128,25 +142,22 @@ class StudentDetailScreen extends StatelessWidget {
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                         builder: (_) => ReportScreen(studentId: student.id))),
                     icon: const Icon(Icons.description_outlined),
-                    label: const Text('অভিভাবকের রিপোর্ট তৈরি করুন'),
+                    label: Text(l.makeReport),
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 22),
-          SectionTitle('বিষয় ও টপিক',
-              subtitle: 'কোন বিষয়ে কতটা শক্ত, কোন টপিকে আটকে আছে',
+          SectionTitle(l.subjectsAndTopics,
+              subtitle: l.subjectsAndTopicsSub,
               trailing: TextButton.icon(
                 onPressed: () => _editSubject(context, student, null),
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('বিষয়'),
+                label: Text(l.subject),
               )),
           if (student.subjects.isEmpty)
-            SoftCard(
-              child: Text('বিষয় যোগ করুন, তারপর ভেতরে টপিক যোগ করে শক্তি ঠিক করুন।',
-                  style: TextStyle(color: scheme.onSurfaceVariant)),
-            )
+            SoftCard(child: Text(l.noSubjectYet, style: TextStyle(color: scheme.onSurfaceVariant)))
           else
             ...student.subjects.map((sub) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -165,7 +176,7 @@ class StudentDetailScreen extends StatelessWidget {
                                       .titleSmall
                                       ?.copyWith(fontWeight: FontWeight.w700)),
                             ),
-                            Pill(ratingWord(sub.strength),
+                            Pill(ratingWord(l, sub.strength),
                                 color: ratingColor(sub.strength)),
                           ],
                         ),
@@ -198,18 +209,15 @@ class StudentDetailScreen extends StatelessWidget {
                   ),
                 )),
           const SizedBox(height: 22),
-          SectionTitle('আচরণ (তারিখ ধরে)',
-              subtitle: 'সময়মতো আসা, মন দিয়ে শোনা, বাড়ির কাজ, ক্লাসে শৃঙ্খলা',
+          SectionTitle(l.behaviourWithDates,
+              subtitle: l.behaviourSub,
               trailing: TextButton.icon(
                 onPressed: () => _addBehaviour(context, student),
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('এন্ট্রি'),
+                label: Text(l.entry),
               )),
           if (behaviour.isEmpty)
-            SoftCard(
-              child: Text('প্রতিটি ক্লাসের পর এক মিনিটে এন্ট্রি দিন। তাহলে ধারা আর নজরের হিসাব তৈরি হবে।',
-                  style: TextStyle(color: scheme.onSurfaceVariant)),
-            )
+            SoftCard(child: Text(l.behaviourEmpty, style: TextStyle(color: scheme.onSurfaceVariant)))
           else
             ...behaviour.take(12).map((b) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -220,21 +228,22 @@ class StudentDetailScreen extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Text(shortDate(b.date),
+                            Text(l.shortDate(b.date),
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleSmall
                                     ?.copyWith(fontWeight: FontWeight.w700)),
                             const Spacer(),
-                            Pill('গড় ${bnFixed(b.mean)}/৫',
+                            Pill(
+                                '${l.t('গড়', 'Avg')} ${l.fixed(b.mean)}${l.outOf5}',
                                 color: ratingColor(b.mean.round())),
                           ],
                         ),
                         const SizedBox(height: 10),
-                        _scoreRow(context, 'সময়মতো', b.punctuality),
-                        _scoreRow(context, 'মনোযোগ', b.attention),
-                        _scoreRow(context, 'বাড়ির কাজ', b.homework),
-                        _scoreRow(context, 'শৃঙ্খলা', b.discipline),
+                        _scoreRow(context, l.punctualityShort, b.punctuality, l),
+                        _scoreRow(context, l.attentionShort, b.attention, l),
+                        _scoreRow(context, l.homeworkShort, b.homework, l),
+                        _scoreRow(context, l.disciplineShort, b.discipline, l),
                         if (b.note.trim().isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Text(b.note, style: Theme.of(context).textTheme.bodySmall),
@@ -244,18 +253,15 @@ class StudentDetailScreen extends StatelessWidget {
                   ),
                 )),
           const SizedBox(height: 22),
-          SectionTitle('নোট',
-              subtitle: 'যা কোনো ছকে বাঁধা যায় না',
+          SectionTitle(l.notes,
+              subtitle: l.notesSub,
               trailing: TextButton.icon(
                 onPressed: () => _addNote(context, student),
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('নোট'),
+                label: Text(l.notes),
               )),
           if (student.notes.isEmpty)
-            SoftCard(
-              child: Text('ছোট ছোট কথা লিখে রাখুন, পরে কাজে লাগবে।',
-                  style: TextStyle(color: scheme.onSurfaceVariant)),
-            )
+            SoftCard(child: Text(l.notesEmpty, style: TextStyle(color: scheme.onSurfaceVariant)))
           else
             ...student.notesSorted.map((n) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -264,7 +270,7 @@ class StudentDetailScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(shortDate(n.date),
+                        Text(l.shortDate(n.date),
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall
@@ -302,17 +308,16 @@ class StudentDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _scoreRow(BuildContext context, String label, int v) {
+  Widget _scoreRow(BuildContext context, String label, int v, L l) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
           SizedBox(
-              width: 78,
-              child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
+              width: 78, child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
           Expanded(child: MeterBar(v / 5, color: ratingColor(v), height: 6)),
           const SizedBox(width: 8),
-          Text(bn(v), style: Theme.of(context).textTheme.bodySmall),
+          Text(l.n(v), style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
     );
@@ -399,8 +404,9 @@ class _SubjectDialogState extends State<_SubjectDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppScope.of(context).l;
     return AlertDialog(
-      title: Text(widget.subject == null ? 'বিষয় যোগ করুন' : 'বিষয় সম্পাদনা'),
+      title: Text(widget.subject == null ? l.addSubject : l.editSubject),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -408,33 +414,33 @@ class _SubjectDialogState extends State<_SubjectDialog> {
           children: [
             TextField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'বিষয়ের নাম'),
+              decoration: InputDecoration(labelText: l.subjectName),
             ),
             const SizedBox(height: 14),
-            Text('শক্তি: ${ratingWord(_strength)}'),
+            Text('${l.strength}: ${ratingWord(l, _strength)}'),
             Slider(
               value: _strength.toDouble(),
               min: 1,
               max: 5,
               divisions: 4,
-              label: bn(_strength),
+              label: l.n(_strength),
               onChanged: (v) => setState(() => _strength = v.round()),
             ),
             const SizedBox(height: 6),
             Row(
               children: [
-                const Expanded(child: Text('টপিক')),
+                Expanded(child: Text(l.topic)),
                 TextButton.icon(
                   onPressed: _addTopic,
                   icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('যোগ'),
+                  label: Text(l.add),
                 ),
               ],
             ),
             if (_topics.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 6),
-                child: Text('ভেতরের টপিক আলাদা করে যোগ করা যায়।'),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(l.topicInsideHint),
               ),
             for (var i = 0; i < _topics.length; i++)
               ListTile(
@@ -442,7 +448,7 @@ class _SubjectDialogState extends State<_SubjectDialog> {
                 contentPadding: EdgeInsets.zero,
                 title: Text(_topics[i].name),
                 subtitle: Text(
-                    '${ratingWord(_topics[i].strength)}${_topics[i].struggling ? ' • আটকে আছে' : ''}'),
+                    '${ratingWord(l, _topics[i].strength)}${_topics[i].struggling ? ' • ${l.strugglingHere}' : ''}'),
                 trailing: IconButton(
                   icon: const Icon(Icons.close_rounded, size: 18),
                   onPressed: () => setState(() => _topics.removeAt(i)),
@@ -459,7 +465,7 @@ class _SubjectDialogState extends State<_SubjectDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('বাতিল')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
         FilledButton(
           onPressed: () {
             final name = _name.text.trim();
@@ -474,7 +480,7 @@ class _SubjectDialogState extends State<_SubjectDialog> {
               ),
             );
           },
-          child: const Text('সংরক্ষণ'),
+          child: Text(l.save),
         ),
       ],
     );
@@ -511,37 +517,37 @@ class _TopicDialogState extends State<_TopicDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppScope.of(context).l;
     return AlertDialog(
-      title: Text(widget.topic == null ? 'টপিক যোগ করুন' : 'টপিক সম্পাদনা'),
+      title: Text(widget.topic == null ? l.addTopic : l.editTopic),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TextField(
             controller: _name,
-            decoration: const InputDecoration(
-                labelText: 'টপিক', hintText: 'যেমন: ভগ্নাংশের যোগ'),
+            decoration: InputDecoration(labelText: l.topic, hintText: l.topicHint),
           ),
           const SizedBox(height: 12),
-          Text('শক্তি: ${ratingWord(_strength)}'),
+          Text('${l.strength}: ${ratingWord(l, _strength)}'),
           Slider(
             value: _strength.toDouble(),
             min: 1,
             max: 5,
             divisions: 4,
-            label: bn(_strength),
+            label: l.n(_strength),
             onChanged: (v) => setState(() => _strength = v.round()),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: _struggling,
             onChanged: (v) => setState(() => _struggling = v),
-            title: const Text('এখানে বারবার ভুল করছে'),
+            title: Text(l.strugglingHere),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('বাতিল')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
         FilledButton(
           onPressed: () {
             final name = _name.text.trim();
@@ -556,7 +562,7 @@ class _TopicDialogState extends State<_TopicDialog> {
               ),
             );
           },
-          child: const Text('ঠিক আছে'),
+          child: Text(l.ok),
         ),
       ],
     );
@@ -586,6 +592,7 @@ class _BehaviourSheetState extends State<_BehaviourSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppScope.of(context).l;
     final insets = MediaQuery.of(context).viewInsets.bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + insets),
@@ -594,7 +601,7 @@ class _BehaviourSheetState extends State<_BehaviourSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('আচরণের এন্ট্রি',
+            Text(l.behaviourEntry,
                 style: Theme.of(context)
                     .textTheme
                     .titleLarge
@@ -611,19 +618,18 @@ class _BehaviourSheetState extends State<_BehaviourSheet> {
                 if (picked != null) setState(() => _date = picked);
               },
               icon: const Icon(Icons.calendar_today_rounded, size: 18),
-              label: Text(shortDate(_date)),
+              label: Text(l.shortDate(_date)),
             ),
             const SizedBox(height: 8),
-            _slider('সময়মতো আসা', _punctuality, (v) => setState(() => _punctuality = v)),
-            _slider('মন দিয়ে শোনা', _attention, (v) => setState(() => _attention = v)),
-            _slider('বাড়ির কাজ', _homework, (v) => setState(() => _homework = v)),
-            _slider('ক্লাসে শৃঙ্খলা', _discipline, (v) => setState(() => _discipline = v)),
+            _slider(l, l.punctuality, _punctuality, (v) => setState(() => _punctuality = v)),
+            _slider(l, l.attention, _attention, (v) => setState(() => _attention = v)),
+            _slider(l, l.homework, _homework, (v) => setState(() => _homework = v)),
+            _slider(l, l.discipline, _discipline, (v) => setState(() => _discipline = v)),
             const SizedBox(height: 8),
             TextField(
               controller: _note,
               maxLines: 2,
-              decoration: const InputDecoration(
-                  labelText: 'কিছু বলার থাকলে (ঐচ্ছিক)'),
+              decoration: InputDecoration(labelText: l.optionalNote),
             ),
             const SizedBox(height: 18),
             FilledButton(
@@ -640,7 +646,7 @@ class _BehaviourSheetState extends State<_BehaviourSheet> {
                   ),
                 );
               },
-              child: const Text('সংরক্ষণ করুন'),
+              child: Text(l.save),
             ),
           ],
         ),
@@ -648,17 +654,17 @@ class _BehaviourSheetState extends State<_BehaviourSheet> {
     );
   }
 
-  Widget _slider(String label, int value, ValueChanged<int> onChanged) {
+  Widget _slider(L l, String label, int value, ValueChanged<int> onChanged) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('$label: ${ratingWord(value)}'),
+        Text('$label: ${ratingWord(l, value)}'),
         Slider(
           value: value.toDouble(),
           min: 1,
           max: 5,
           divisions: 4,
-          label: '$value',
+          label: l.n(value),
           onChanged: (v) => onChanged(v.round()),
         ),
       ],
@@ -684,6 +690,7 @@ class _NoteSheetState extends State<_NoteSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppScope.of(context).l;
     final insets = MediaQuery.of(context).viewInsets.bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + insets),
@@ -691,7 +698,7 @@ class _NoteSheetState extends State<_NoteSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('নতুন নোট',
+          Text(l.newNote,
               style: Theme.of(context)
                   .textTheme
                   .titleLarge
@@ -701,12 +708,12 @@ class _NoteSheetState extends State<_NoteSheet> {
             controller: _text,
             autofocus: true,
             maxLines: 4,
-            decoration: const InputDecoration(hintText: 'যা মনে রাখতে চান...'),
+            decoration: InputDecoration(hintText: l.noteHint),
           ),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: () => Navigator.pop(context, _text.text),
-            child: const Text('সংরক্ষণ করুন'),
+            child: Text(l.save),
           ),
         ],
       ),

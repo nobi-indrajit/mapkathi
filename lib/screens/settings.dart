@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../models.dart';
+import '../l10n.dart';
 import '../store.dart';
 import '../widgets.dart';
 
@@ -10,41 +10,32 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
+    final l = store.l;
     final scheme = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
       children: [
-        Text('সেটিংস',
+        Text(l.settings,
             style: Theme.of(context)
                 .textTheme
                 .headlineSmall
                 ?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 18),
-        const SectionTitle('থিম'),
+        SectionTitle(l.language),
         SoftCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SegmentedButton<ThemeMode>(
+              SegmentedButton<AppLang>(
                 segments: const [
-                  ButtonSegment(
-                      value: ThemeMode.light,
-                      icon: Icon(Icons.light_mode_rounded),
-                      label: Text('দিন')),
-                  ButtonSegment(
-                      value: ThemeMode.dark,
-                      icon: Icon(Icons.dark_mode_rounded),
-                      label: Text('রাত')),
-                  ButtonSegment(
-                      value: ThemeMode.system,
-                      icon: Icon(Icons.brightness_auto_rounded),
-                      label: Text('স্বয়ংক্রিয়')),
+                  ButtonSegment(value: AppLang.bn, label: Text('বাংলা')),
+                  ButtonSegment(value: AppLang.en, label: Text('English')),
                 ],
-                selected: {store.themeMode},
-                onSelectionChanged: (v) => store.setTheme(v.first),
+                selected: {store.lang},
+                onSelectionChanged: (v) => store.setLang(v.first),
               ),
               const SizedBox(height: 10),
-              Text('দিনে-রাতে দুভাবেই চোখের আরামের জন্য রং নিজে থেকে বদলে যাবে।',
+              Text(l.languageHint,
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall
@@ -53,8 +44,40 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
-        const SectionTitle('ব্যাকআপ ও ফিরিয়ে আনা',
-            subtitle: 'ফোন বদলালে বা নষ্ট হলে এই ফাইল থেকেই সব ফিরে আসবে'),
+        SectionTitle(l.theme),
+        SoftCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SegmentedButton<ThemeMode>(
+                segments: [
+                  ButtonSegment(
+                      value: ThemeMode.light,
+                      icon: const Icon(Icons.light_mode_rounded),
+                      label: Text(l.day)),
+                  ButtonSegment(
+                      value: ThemeMode.dark,
+                      icon: const Icon(Icons.dark_mode_rounded),
+                      label: Text(l.night)),
+                  ButtonSegment(
+                      value: ThemeMode.system,
+                      icon: const Icon(Icons.brightness_auto_rounded),
+                      label: Text(l.automatic)),
+                ],
+                selected: {store.themeMode},
+                onSelectionChanged: (v) => store.setTheme(v.first),
+              ),
+              const SizedBox(height: 10),
+              Text(l.themeHint,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        SectionTitle(l.backupRestore, subtitle: l.backupRestoreSub),
         SoftCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,35 +85,37 @@ class SettingsScreen extends StatelessWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.save_alt_rounded, color: scheme.primary),
-                title: const Text('ব্যাকআপ ফাইল তৈরি করুন'),
-                subtitle: const Text('সব ছাত্র, নোট, আচরণ আর বিষয়ের তথ্য একটি JSON ফাইলে'),
+                title: Text(l.backupCreate),
+                subtitle: Text(l.backupCreateSub),
                 onTap: () async {
-                  final msg = await store.exportBackup();
+                  final result = await store.exportBackup();
                   if (!context.mounted) return;
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(msg)));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(result == 'ok'
+                          ? l.backupMade
+                          : l.t('এই পেজ থেকে ফাইল নামানো যাচ্ছে না। পেজটি নতুন ট্যাবে খুলে আবার চেষ্টা করুন।',
+                              'The page could not save a file. Open it in a new tab and try again.'))));
                 },
               ),
               const Divider(),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.restore_rounded, color: scheme.tertiary),
-                title: const Text('ব্যাকআপ থেকে ফিরিয়ে আনুন'),
-                subtitle: const Text('এখনকার সব তথ্য বদলে যাবে, তাই আগে ব্যাকআপ রাখুন'),
+                title: Text(l.restore),
+                subtitle: Text(l.restoreSub),
                 onTap: () async {
                   final confirm = await showDialog<bool>(
                     context: context,
                     builder: (ctx) => AlertDialog(
-                      title: const Text('ফিরিয়ে আনবেন?'),
-                      content: const Text(
-                          'ব্যাকআপ ফাইলের তথ্য দিয়ে এখনকার সব তথ্য বদলে যাবে।'),
+                      title: Text(l.restoreConfirmTitle),
+                      content: Text(l.restoreConfirmBody),
                       actions: [
                         TextButton(
                             onPressed: () => Navigator.pop(ctx, false),
-                            child: const Text('না')),
+                            child: Text(l.no)),
                         FilledButton(
                             onPressed: () => Navigator.pop(ctx, true),
-                            child: const Text('হ্যাঁ, ফিরিয়ে আনুন')),
+                            child: Text(l.restoreYes)),
                       ],
                     ),
                   );
@@ -99,25 +124,24 @@ class SettingsScreen extends StatelessWidget {
                   if (!context.mounted) return;
                   if (err == null) return;
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text(err.isEmpty
-                          ? 'ব্যাকআপ ফিরিয়ে আনা হয়েছে।'
-                          : err)));
+                      content: Text(err == 'ok' ? l.restored : l.restoreFailed)));
                 },
               ),
             ],
           ),
         ),
         const SizedBox(height: 22),
-        const SectionTitle('তথ্য'),
+        SectionTitle(l.data),
         SoftCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _row(context, 'ছাত্রছাত্রী', bn(store.students.length)),
-              _row(context, 'ব্যাচ', bn(store.batches.length)),
-              _row(context, 'নোট', bn(store.students.fold<int>(0, (a, s) => a + s.notes.length))),
-              _row(context, 'আচরণের এন্ট্রি',
-                  bn(store.students.fold<int>(0, (a, s) => a + s.behaviour.length))),
+              _row(context, l.students, l.n(store.students.length)),
+              _row(context, l.batches, l.n(store.batches.length)),
+              _row(context, l.notes,
+                  l.n(store.students.fold<int>(0, (a, s) => a + s.notes.length))),
+              _row(context, l.behaviourEntries,
+                  l.n(store.students.fold<int>(0, (a, s) => a + s.behaviour.length))),
             ],
           ),
         ),
@@ -127,31 +151,30 @@ class SettingsScreen extends StatelessWidget {
           child: ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.delete_forever_rounded, color: scheme.error),
-            title: Text('সব তথ্য মুছে ফেলুন',
+            title: Text(l.clearAll,
                 style: TextStyle(color: scheme.error, fontWeight: FontWeight.w600)),
-            subtitle: const Text('ছাত্র, ব্যাচ, নোট সব মুছে যাবে। ফিরিয়ে আনার একমাত্র উপায় ব্যাকআপ ফাইল।'),
+            subtitle: Text(l.clearAllSub),
             onTap: () async {
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: const Text('সব মুছে ফেলবেন?'),
-                  content: const Text(
-                      'এটা আর ফেরানো যাবে না। আগে ব্যাকআপ ফাইল তৈরি করে রাখুন।'),
+                  title: Text(l.clearAllTitle),
+                  content: Text(l.clearAllBody),
                   actions: [
                     TextButton(
                         onPressed: () => Navigator.pop(ctx, false),
-                        child: const Text('না')),
+                        child: Text(l.no)),
                     FilledButton(
                         onPressed: () => Navigator.pop(ctx, true),
-                        child: const Text('সব মুছুন')),
+                        child: Text(l.clearAllYes)),
                   ],
                 ),
               );
               if (ok == true) {
                 await store.clearAll();
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('সব তথ্য মুছে ফেলা হয়েছে।')));
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(l.cleared)));
                 }
               }
             },
@@ -162,22 +185,19 @@ class SettingsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('মাপকাঠি',
+              Text(l.appName,
                   style: Theme.of(context)
                       .textTheme
                       .titleMedium
                       ?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              Text(
-                'ছাত্রের পড়াশোনা, আচরণ আর খুঁটিনাটি এক জায়গায় রাখার জন্য একটি সম্পূর্ণ অফলাইন অ্যাপ। '
-                'কোনো লগইন নেই, সার্ভারে কিছু যায় না। সব তথ্য শুধু আপনার ডিভাইসে থাকে।',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5),
-              ),
+              Text(l.about,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5)),
               const SizedBox(height: 10),
-              Text('সংস্করণ 1.0.0',
+              Text('${l.version} 1.0.0',
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall

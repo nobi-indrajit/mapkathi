@@ -16,14 +16,6 @@ class Storage {
     return _ok;
   }
 
-  static String? get unavailableMessage {
-    _probe();
-    if (_ok) return null;
-    return 'এই পেজের ভেতরে ব্রাউজার স্টোরেজ বন্ধ আছে, তাই লেখা নিজে থেকে সেভ হবে না। '
-        'কাজ চালিয়ে যেতে পারবেন, কিন্তু শেষে অবশ্যই ব্যাকআপ ফাইল নামিয়ে রাখুন। '
-        'পেজটি নতুন ট্যাবে খুললে সাধারণত সেভ কাজ করে।';
-  }
-
   static void _probe() {
     if (_probed) return;
     _probed = true;
@@ -64,9 +56,9 @@ class Storage {
       a.click();
       a.remove();
       html.Url.revokeObjectUrl(url);
-      return 'ব্যাকআপ ফাইল ডাউনলোড হয়েছে।';
+      return 'ok';
     } catch (_) {
-      return 'এই পেজ থেকে ফাইল নামানো যাচ্ছে না। পেজটি নতুন ট্যাবে খুলে আবার চেষ্টা করুন।';
+      return 'blocked';
     }
   }
 

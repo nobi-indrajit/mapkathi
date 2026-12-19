@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'l10n.dart';
 import 'models.dart';
 import 'storage/storage.dart';
 
@@ -9,13 +10,14 @@ class AppStore extends ChangeNotifier {
   final List<Student> students = [];
   final List<Batch> batches = [];
   ThemeMode themeMode = ThemeMode.system;
+  AppLang lang = AppLang.bn;
+
+  L get l => L(lang);
   bool ready = false;
   bool storageAvailable = true;
-  String? storageWarning;
 
   Future<void> init() async {
     storageAvailable = Storage.available;
-    storageWarning = Storage.unavailableMessage;
     final raw = await Storage.read();
     if (raw != null && raw.trim().isNotEmpty) {
       try {
@@ -43,6 +45,8 @@ class AppStore extends ChangeNotifier {
     final t = asStr(j['theme'], 'system');
     themeMode = ThemeMode.values.firstWhere((m) => m.name == t,
         orElse: () => ThemeMode.system);
+    final lg = asStr(j['lang'], 'bn');
+    lang = lg == 'en' ? AppLang.en : AppLang.bn;
   }
 
   Map<String, dynamic> toJson() => {
@@ -50,6 +54,7 @@ class AppStore extends ChangeNotifier {
         'version': 1,
         'savedAt': DateTime.now().toIso8601String(),
         'theme': themeMode.name,
+        'lang': lang.name,
         'batches': batches.map((b) => b.toJson()).toList(),
         'students': students.map((s) => s.toJson()).toList(),
       };
@@ -74,14 +79,22 @@ class AppStore extends ChangeNotifier {
     return null;
   }
 
-  String batchName(String id) {
+  String batchName(String id, [L? language]) {
     final b = batchById(id);
-    if (b == null || b.name.trim().isEmpty) return 'ব্যাচ নেই';
+    if (b == null || b.name.trim().isEmpty) {
+      return (language ?? l).noBatch;
+    }
     return b.name;
   }
 
   List<Student> studentsOfBatch(String batchId) =>
       students.where((s) => s.batchId == batchId).toList();
+
+  Future<void> setLang(AppLang value) async {
+    lang = value;
+    notifyListeners();
+    await persist();
+  }
 
   Future<void> setTheme(ThemeMode mode) async {
     themeMode = mode;
@@ -124,8 +137,12 @@ class AppStore extends ChangeNotifier {
     await persist();
   }
 
-  Future<String> exportBackup() =>
-      Storage.exportBackup(exportJson(), backupFileName());
+  /// Returns 'ok' when the file was produced, 'blocked' when the browser
+  /// refused it.
+  Future<String> exportBackup() async {
+    final result = await Storage.exportBackup(exportJson(), backupFileName());
+    return result == 'ok' ? 'ok' : 'blocked';
+  }
 
   /// Returns null on cancel, an error message on failure, '' on success.
   Future<String?> importBackup() async {
@@ -134,7 +151,7 @@ class AppStore extends ChangeNotifier {
     try {
       _load(raw);
     } catch (_) {
-      return 'ফাইলটি পড়া গেল না। মাপকাঠির ব্যাকআপ ফাইল হলে আবার চেষ্টা করুন।';
+      return 'failed';
     }
     await persist();
     return '';

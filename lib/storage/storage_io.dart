@@ -38,8 +38,8 @@ class Storage {
     final f = File('${dir.path}/$filename');
     await f.writeAsString(data, flush: true);
     await Share.shareXFiles([XFile(f.path, mimeType: 'application/json')],
-        subject: 'মাপকাঠি ব্যাকআপ');
-    return 'ব্যাকআপ ফাইল তৈরি হয়েছে। শেয়ার মেনু থেকে সংরক্ষণ করুন।';
+        subject: 'Mapkathi backup');
+    return 'ok';
   }
 
   static Future<String?> importBackup() async {

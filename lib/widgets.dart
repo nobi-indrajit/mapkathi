@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'models.dart';
+import 'l10n.dart';
 import 'theme.dart';
 
 class SoftCard extends StatelessWidget {
@@ -90,8 +90,9 @@ class ScoreRing extends StatelessWidget {
   final int score; // 0..100
   final double size;
   final String? caption;
+  final L? l;
 
-  const ScoreRing(this.score, {super.key, this.size = 64, this.caption});
+  const ScoreRing(this.score, {super.key, this.size = 64, this.caption, this.l});
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +118,7 @@ class ScoreRing extends StatelessWidget {
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(bn(score),
+              Text((l ?? L.bnL).n(score),
                   style: TextStyle(
                       fontSize: size * 0.3,
                       fontWeight: FontWeight.w700,
@@ -367,18 +368,18 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-String ratingWord(int v) {
+String ratingWord(L l, int v) {
   switch (v) {
     case 1:
-      return 'খুব দুর্বল';
+      return l.t('খুব দুর্বল', 'Very weak');
     case 2:
-      return 'দুর্বল';
+      return l.t('দুর্বল', 'Weak');
     case 3:
-      return 'মাঝারি';
+      return l.t('মাঝারি', 'Average');
     case 4:
-      return 'ভালো';
+      return l.t('ভালো', 'Good');
     default:
-      return 'খুব ভালো';
+      return l.t('খুব ভালো', 'Very good');
   }
 }
 

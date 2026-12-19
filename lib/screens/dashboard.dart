@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -13,6 +14,7 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
+    final l = store.l;
     final scheme = Theme.of(context).colorScheme;
     final students = [...store.students]..sort((a, b) => b.attention.compareTo(a.attention));
     final needAttention = students.where((s) => s.attention >= 30).toList();
@@ -28,11 +30,11 @@ class DashboardScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('মাপকাঠি',
+                  Text(l.appName,
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.w700, letterSpacing: 0.2)),
                   const SizedBox(height: 4),
-                  Text(bengaliDate(today),
+                  Text(l.date(today),
                       style: Theme.of(context)
                           .textTheme
                           .bodyMedium
@@ -43,19 +45,18 @@ class DashboardScreen extends StatelessWidget {
             FilledButton.tonalIcon(
               onPressed: () => openStudentEditor(context),
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('নতুন ছাত্র'),
+              label: Text(l.newStudent),
             ),
           ],
         ),
         const SizedBox(height: 14),
-        _TodayStrip(store: store),
+        _TodayStrip(store: store, l: l),
         const SizedBox(height: 14),
         if (store.students.isEmpty)
           EmptyState(
-            title: 'শুরু করুন প্রথম ছাত্র দিয়ে',
-            message: 'নাম, ক্লাস আর ব্যাচ যোগ করুন। তারপর বিষয়ভিত্তিক শক্তি-দুর্বলতা, '
-                'আচরণ আর নোট যোগ করলে এখানেই পুরো ছবিটা দেখা যাবে।',
-            actionLabel: 'ছাত্র যোগ করুন',
+            title: l.startFirstStudent,
+            message: l.startFirstStudentBody,
+            actionLabel: l.addStudent,
             onAction: () => openStudentEditor(context),
           )
         else ...[
@@ -63,53 +64,54 @@ class DashboardScreen extends StatelessWidget {
             children: [
               Expanded(
                   child: StatTile(
-                      label: 'ছাত্রছাত্রী',
-                      value: bn(store.students.length),
+                      label: l.students,
+                      value: l.n(store.students.length),
                       icon: Icons.people_alt_rounded)),
               const SizedBox(width: 12),
               Expanded(
                   child: StatTile(
-                      label: 'ব্যাচ',
-                      value: bn(store.batches.length),
+                      label: l.batches,
+                      value: l.n(store.batches.length),
                       icon: Icons.groups_rounded,
                       accent: scheme.tertiary)),
               const SizedBox(width: 12),
               Expanded(
                   child: StatTile(
-                      label: 'নজর দরকার',
-                      value: bn(needAttention.length),
+                      label: l.flagged,
+                      value: l.n(needAttention.length),
                       icon: Icons.priority_high_rounded,
                       accent: const Color(0xFFD04B4B))),
             ],
           ),
           const SizedBox(height: 22),
-          const SectionTitle('যাদের এখন নজর দরকার',
-              subtitle: 'আচরণ, দুর্বল টপিক আর সাম্প্রতিকতা মিলিয়ে হিসাব'),
+          SectionTitle(l.attentionSection, subtitle: l.attentionSectionSub),
           if (needAttention.isEmpty)
             SoftCard(
               child: Row(
                 children: [
                   Icon(Icons.check_circle_rounded, color: attentionColor(20)),
                   const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text('এই মুহূর্তে কারও জন্য বাড়তি নজর দরকার নেই। '
-                        'নতুন আচরণ বা নোট যোগ করলে হিসাব আবার আপডেট হবে।'),
-                  ),
+                  Expanded(child: Text(l.attentionNone)),
                 ],
               ),
             )
           else
-            ...needAttention.take(5).map((s) => Padding(
+            ...needAttention.take(5).toList().asMap().entries.map((e) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: _AttentionTile(student: s, batchName: store.batchName(s.batchId)),
+                  child: FadeSlideIn(
+                    index: e.key,
+                    child: _AttentionTile(
+                        student: e.value,
+                        batchName: store.batchName(e.value.batchId, l),
+                        l: l),
+                  ),
                 )),
           const SizedBox(height: 20),
-          const SectionTitle('ব্যাচের দুর্বল বিষয়',
-              subtitle: 'ব্যাচের গড় হিসাবে সবচেয়ে পিছিয়ে থাকা বিষয়'),
-          _BatchWeakness(store: store),
+          SectionTitle(l.batchWeakness, subtitle: l.batchWeaknessSub),
+          _BatchWeakness(store: store, l: l),
           const SizedBox(height: 20),
-          const SectionTitle('সাম্প্রতিক নোট'),
-          _RecentNotes(store: store),
+          SectionTitle(l.recentNotes),
+          _RecentNotes(store: store, l: l),
         ],
       ],
     );
@@ -119,24 +121,25 @@ class DashboardScreen extends StatelessWidget {
 class _AttentionTile extends StatelessWidget {
   final Student student;
   final String batchName;
+  final L l;
 
-  const _AttentionTile({required this.student, required this.batchName});
+  const _AttentionTile({required this.student, required this.batchName, required this.l});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final weak = student.weakTopics.take(2).map((t) => t.name).join(', ');
     final reason = weak.isNotEmpty
-        ? 'দুর্বল: $weak'
+        ? '${l.weak}: $weak'
         : student.behaviour.isNotEmpty
-            ? 'আচরণ গড় ${bnFixed(student.behaviourAvg)}/৫'
-            : 'এখনও আচরণ লেখা হয়নি';
+            ? '${l.behaviour} ${l.fixed(student.behaviourAvg)}${l.outOf5}'
+            : l.t('এখনও আচরণ লেখা হয়নি', 'No behaviour recorded yet');
     return SoftCard(
       onTap: () => openStudent(context, student.id),
       padding: const EdgeInsets.all(14),
       child: Row(
         children: [
-          ScoreRing(student.attention, size: 54),
+          ScoreRing(student.attention, size: 54, l: l),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -148,7 +151,8 @@ class _AttentionTile extends StatelessWidget {
                         .titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 3),
-                Text('${student.className.isEmpty ? 'ক্লাস নেই' : student.className} • $batchName',
+                Text(
+                    '${student.className.isEmpty ? l.t('ক্লাস নেই', 'No class') : student.className} • $batchName',
                     style: Theme.of(context)
                         .textTheme
                         .bodySmall
@@ -164,7 +168,8 @@ class _AttentionTile extends StatelessWidget {
               ],
             ),
           ),
-          Pill(attentionLabel(student.attention), color: attentionColor(student.attention)),
+          Pill(attentionLabel(l, student.attention),
+              color: attentionColor(student.attention)),
         ],
       ),
     );
@@ -173,8 +178,9 @@ class _AttentionTile extends StatelessWidget {
 
 class _BatchWeakness extends StatelessWidget {
   final AppStore store;
+  final L l;
 
-  const _BatchWeakness({required this.store});
+  const _BatchWeakness({required this.store, required this.l});
 
   @override
   Widget build(BuildContext context) {
@@ -194,7 +200,7 @@ class _BatchWeakness extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 10),
           child: SoftCard(
             padding: const EdgeInsets.all(14),
-            child: Text('${batch.name}: বিষয়ভিত্তিক তথ্য এখনও নেই',
+            child: Text('${batch.name}: ${l.batchNeedsSubjects}',
                 style: TextStyle(color: scheme.onSurfaceVariant)),
           ),
         ));
@@ -221,7 +227,7 @@ class _BatchWeakness extends StatelessWidget {
                             .titleSmall
                             ?.copyWith(fontWeight: FontWeight.w700)),
                   ),
-                  Text('${bn(members.length)} জন',
+                  Text(l.people(members.length),
                       style: Theme.of(context)
                           .textTheme
                           .bodySmall
@@ -241,14 +247,16 @@ class _BatchWeakness extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodySmall),
                       ),
-                      Expanded(child: MeterBar(e.value / 5, color: ratingColor(e.value.round()))),
+                      Expanded(
+                          child: MeterBar(e.value / 5,
+                              color: ratingColor(e.value.round()))),
                       const SizedBox(width: 8),
-                      Text(bnFixed(e.value),
+                      Text(l.fixed(e.value),
                           style: Theme.of(context).textTheme.bodySmall),
                     ],
                   ),
                 ),
-              Text('সবচেয়ে দুর্বল: ${worst.key}',
+              Text('${l.weakestIs}: ${worst.key}',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: ratingColor(worst.value.round()),
                       fontWeight: FontWeight.w600)),
@@ -259,7 +267,7 @@ class _BatchWeakness extends StatelessWidget {
     }
     if (rows.isEmpty) {
       return SoftCard(
-        child: Text('ব্যাচ যোগ করলে এখানে ব্যাচভিত্তিক ছবিটা দেখা যাবে।',
+        child: Text(l.batchNeedsBatch,
             style: TextStyle(color: scheme.onSurfaceVariant)),
       );
     }
@@ -269,8 +277,9 @@ class _BatchWeakness extends StatelessWidget {
 
 class _RecentNotes extends StatelessWidget {
   final AppStore store;
+  final L l;
 
-  const _RecentNotes({required this.store});
+  const _RecentNotes({required this.store, required this.l});
 
   @override
   Widget build(BuildContext context) {
@@ -284,7 +293,7 @@ class _RecentNotes extends StatelessWidget {
     entries.sort((a, b) => b.value.date.compareTo(a.value.date));
     if (entries.isEmpty) {
       return SoftCard(
-        child: Text('ছাত্রের প্রোফাইলে যা খুশি নোট লিখে রাখুন, এখানে সাম্প্রতিকগুলো দেখা যাবে।',
+        child: Text(l.recentNotesEmpty,
             style: TextStyle(color: scheme.onSurfaceVariant)),
       );
     }
@@ -306,7 +315,7 @@ class _RecentNotes extends StatelessWidget {
                             .titleSmall
                             ?.copyWith(fontWeight: FontWeight.w700)),
                     const Spacer(),
-                    Text(shortDate(e.value.date),
+                    Text(l.shortDate(e.value.date),
                         style: Theme.of(context)
                             .textTheme
                             .bodySmall
@@ -314,8 +323,7 @@ class _RecentNotes extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text(e.value.text,
-                    maxLines: 3, overflow: TextOverflow.ellipsis),
+                Text(e.value.text, maxLines: 3, overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -325,38 +333,22 @@ class _RecentNotes extends StatelessWidget {
   }
 }
 
-
 class _TodayStrip extends StatelessWidget {
   final AppStore store;
+  final L l;
 
-  const _TodayStrip({required this.store});
+  const _TodayStrip({required this.store, required this.l});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final today = DateTime.now();
-    final entriesToday = store.students.fold<int>(
-      0,
-      (a, s) =>
-          a +
-          s.behaviour
-              .where((e) =>
-                  e.date.year == today.year &&
-                  e.date.month == today.month &&
-                  e.date.day == today.day)
-              .length,
-    );
-    final notesToday = store.students.fold<int>(
-      0,
-      (a, s) =>
-          a +
-          s.notes
-              .where((n) =>
-                  n.date.year == today.year &&
-                  n.date.month == today.month &&
-                  n.date.day == today.day)
-              .length,
-    );
+    bool sameDay(DateTime d) =>
+        d.year == today.year && d.month == today.month && d.day == today.day;
+    final entriesToday = store.students
+        .fold<int>(0, (a, s) => a + s.behaviour.where((e) => sameDay(e.date)).length);
+    final notesToday = store.students
+        .fold<int>(0, (a, s) => a + s.notes.where((n) => sameDay(n.date)).length);
     return SoftCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
@@ -367,7 +359,7 @@ class _TodayStrip extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('আজ, ${bengaliDate(today)}',
+                Text('${l.today}, ${l.date(today)}',
                     style: Theme.of(context)
                         .textTheme
                         .bodyMedium
@@ -375,8 +367,8 @@ class _TodayStrip extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   entriesToday == 0 && notesToday == 0
-                      ? 'আজ এখনও কোনো এন্ট্রি হয়নি'
-                      : 'আজ ${bn(entriesToday)}টি আচরণের এন্ট্রি, ${bn(notesToday)}টি নোট',
+                      ? l.noEntriesToday
+                      : l.todayCounts(entriesToday, notesToday),
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall

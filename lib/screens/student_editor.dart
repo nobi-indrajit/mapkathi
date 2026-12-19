@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import '../store.dart';
 
@@ -48,12 +49,12 @@ class _StudentEditorSheetState extends State<_StudentEditorSheet> {
     super.dispose();
   }
 
-  Future<void> _save() async {
+  Future<void> _save(L l) async {
     final store = AppScope.of(context);
     final name = _name.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ছাত্রের নাম লিখুন')),
+        SnackBar(content: Text(l.nameRequired)),
       );
       return;
     }
@@ -80,6 +81,7 @@ class _StudentEditorSheetState extends State<_StudentEditorSheet> {
   @override
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
+    final l = store.l;
     final insets = MediaQuery.of(context).viewInsets.bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + insets),
@@ -88,7 +90,7 @@ class _StudentEditorSheetState extends State<_StudentEditorSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(widget.student == null ? 'নতুন ছাত্র' : 'ছাত্রের তথ্য সম্পাদনা',
+            Text(widget.student == null ? l.newStudent : l.editStudent,
                 style: Theme.of(context)
                     .textTheme
                     .titleLarge
@@ -97,20 +99,20 @@ class _StudentEditorSheetState extends State<_StudentEditorSheet> {
             TextField(
               controller: _name,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(labelText: 'নাম'),
+              decoration: InputDecoration(labelText: l.name),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _className,
-              decoration: const InputDecoration(
-                  labelText: 'ক্লাস', hintText: 'যেমন: পঞ্চম শ্রেণি'),
+              decoration: InputDecoration(
+                  labelText: l.className, hintText: l.classNameHint),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               value: _batchId.isEmpty ? '' : _batchId,
-              decoration: const InputDecoration(labelText: 'ব্যাচ'),
+              decoration: InputDecoration(labelText: l.batch),
               items: [
-                const DropdownMenuItem(value: '', child: Text('ব্যাচ নেই')),
+                DropdownMenuItem(value: '', child: Text(l.noBatch)),
                 for (final b in store.batches)
                   DropdownMenuItem(value: b.id, child: Text(b.name)),
               ],
@@ -119,16 +121,16 @@ class _StudentEditorSheetState extends State<_StudentEditorSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _guardian,
-              decoration: const InputDecoration(labelText: 'অভিভাবকের নাম'),
+              decoration: InputDecoration(labelText: l.guardianName),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _phone,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'অভিভাবকের ফোন'),
+              decoration: InputDecoration(labelText: l.guardianPhone),
             ),
             const SizedBox(height: 20),
-            FilledButton(onPressed: _save, child: const Text('সংরক্ষণ করুন')),
+            FilledButton(onPressed: () => _save(l), child: Text(l.save)),
           ],
         ),
       ),
