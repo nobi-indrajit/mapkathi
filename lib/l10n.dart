@@ -186,6 +186,12 @@ class L {
   String get behaviourOverall => t('আচরণ (সামগ্রিক)', 'Behaviour (overall)');
   String get overallBehaviour => t('সামগ্রিক আচরণ', 'Overall behaviour');
   String get notEnoughInfo => t('যথেষ্ট তথ্য নেই', 'Not enough yet');
+  String get clearRating => t('রেটিং মুছুন', 'Clear rating');
+  String clearRatingConfirm(String date) => t(
+      '$date তারিখের রেটিং মুছে যাবে। উপস্থিতি বা অনুপস্থিতি যেমন আছে তেমনই থাকবে।',
+      'The rating on $date will be cleared. Present or absent stays exactly as it is.');
+  String ratingCleared(String date) =>
+      t('$date তারিখের রেটিং মুছে ফেলা হয়েছে', 'Rating cleared for $date');
   String absenceReason(int count) => t(
       'শেষ ৫ ক্লাসের ${n(count)}টেয় আসেনি', 'Missed $count of the last 5 classes');
   String get attendanceOnly => t('শুধু উপস্থিতি', 'Attendance only');

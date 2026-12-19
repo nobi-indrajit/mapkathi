@@ -330,9 +330,15 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                                 iconSize: 18,
                                 icon: Icon(Icons.more_vert_rounded,
                                     color: scheme.onSurfaceVariant),
-                                onSelected: (v) => v == 'edit'
-                                    ? _editBehaviour(context, student, b)
-                                    : _deleteBehaviour(context, student, b),
+                                onSelected: (v) {
+                                  if (v == 'edit') {
+                                    _editBehaviour(context, student, b);
+                                  } else if (v == 'clearRating') {
+                                    _clearRating(context, student, b);
+                                  } else {
+                                    _deleteBehaviour(context, student, b);
+                                  }
+                                },
                                 itemBuilder: (_) => [
                                   PopupMenuItem(
                                       value: 'edit',
@@ -343,6 +349,21 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                                           Text(l.edit),
                                         ],
                                       )),
+                                  // A day saved by the old register carries
+                                  // ratings nobody gave. This clears those and
+                                  // keeps the day; deleting would take the
+                                  // attendance with it.
+                                  if (b.hasRating)
+                                    PopupMenuItem(
+                                        value: 'clearRating',
+                                        child: Row(
+                                          children: [
+                                            const Icon(Icons.restart_alt_rounded,
+                                                size: 18),
+                                            const SizedBox(width: 10),
+                                            Text(l.clearRating),
+                                          ],
+                                        )),
                                   PopupMenuItem(
                                       value: 'delete',
                                       child: Row(
@@ -606,6 +627,60 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     edited.id = entry.id;
     student.behaviour[i] = edited;
     await store.updateStudent(student);
+  }
+
+  /// Drops the numbers from one day and keeps the day. The entry stays with the
+  /// same date and the same present or absent, and reads "শুধু উপস্থিতি" like a
+  /// day saved by the new register. One entry at a time, on his say-so: some of
+  /// those fours are real and the app must not guess which.
+  Future<void> _clearRating(
+      BuildContext context, Student student, BehaviourEntry entry) async {
+    final store = AppScope.of(context);
+    final l = store.l;
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.clearRating),
+        content: Text(l.clearRatingConfirm(l.shortDate(entry.date))),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l.clearRating)),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final wasOverall = entry.overall;
+    final wasRatings = [
+      entry.punctuality,
+      entry.attention,
+      entry.homework,
+      entry.discipline
+    ];
+    entry.overall = 0;
+    entry.punctuality = 0;
+    entry.attention = 0;
+    entry.homework = 0;
+    entry.discipline = 0;
+    await store.updateStudent(student);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      content: Text(l.ratingCleared(l.shortDate(entry.date))),
+      action: SnackBarAction(
+        label: l.undo,
+        onPressed: () async {
+          entry.overall = wasOverall;
+          entry.punctuality = wasRatings[0];
+          entry.attention = wasRatings[1];
+          entry.homework = wasRatings[2];
+          entry.discipline = wasRatings[3];
+          await store.updateStudent(student);
+        },
+      ),
+    ));
   }
 
   /// The entry leaves the list in place and can be put back from the same
