@@ -20,7 +20,8 @@ class DashboardScreen extends StatelessWidget {
     final l = store.l;
     final scheme = Theme.of(context).colorScheme;
     final students = [...store.students]..sort((a, b) => b.attention.compareTo(a.attention));
-    final needAttention = students.where((s) => s.attention >= 30).toList();
+    // A run of absences puts a child here even when there is no score yet.
+    final needAttention = students.where((s) => s.needsAttention).toList();
 
     return ListView(
       key: const PageStorageKey('dashboard'),
@@ -150,9 +151,13 @@ class _AttentionTile extends StatelessWidget {
     final weak = student.weakTopics.take(2).map((t) => t.name).join(', ');
     // Only a rated day produces a behaviour line here. Attendance alone has
     // no score, and the label says which kind of average it is.
+    // A pattern of absences is its own reason and is said in his words with the
+    // count, not as a number out of a hundred he would have to interpret.
     final reason = weak.isNotEmpty
         ? '${l.weak}: $weak'
-        : student.behaviourAvg > 0
+        : student.absencePattern
+            ? l.absenceReason(student.absencesInLastFive)
+            : student.behaviourAvg > 0
             ? '${student.behaviourAvgFromDimensions ? l.behaviourDims : l.behaviourOverall} '
                 '${l.fixed(student.behaviourAvg)}${l.outOf5}'
             : student.absenceCount > 0
@@ -164,7 +169,7 @@ class _AttentionTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ScoreRing(student.attention, size: 54, l: l),
+          ScoreOrNoData(student, size: 54, l: l),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

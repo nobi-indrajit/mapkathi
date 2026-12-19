@@ -80,7 +80,7 @@ String attentionLabel(L l, int score) {
 /// written about it gets no verdict at all — "good going" would be a claim
 /// the app cannot back up.
 String studentAttentionLabel(L l, Student s) =>
-    s.hasEvidence ? attentionLabel(l, s.attention) : l.noEntryYet;
+    s.hasScoreEvidence ? attentionLabel(l, s.attention) : l.notEnoughInfo;
 
 Color studentAttentionColor(Student s) =>
-    s.hasEvidence ? attentionColor(s.attention) : const Color(0xFF6B7A75);
+    s.hasScoreEvidence ? attentionColor(s.attention) : const Color(0xFF6B7A75);

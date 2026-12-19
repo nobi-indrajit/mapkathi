@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'l10n.dart';
+import 'models.dart';
 import 'tokens.dart';
 import 'theme.dart';
 
@@ -132,6 +133,39 @@ class ScoreRing extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The attention score when there is one, and a plain "no number yet" ring when
+/// the child has no rating and no topic. A score drawn from nothing is a claim.
+class ScoreOrNoData extends StatelessWidget {
+  final Student student;
+  final double size;
+  final String? caption;
+  final L? l;
+
+  const ScoreOrNoData(this.student, {super.key, this.size = 64, this.caption, this.l});
+
+  @override
+  Widget build(BuildContext context) {
+    if (student.hasScoreEvidence) {
+      return ScoreRing(student.attention, size: size, caption: caption, l: l);
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: scheme.outlineVariant, width: 2),
+        ),
+        child: Center(
+          child: Icon(Icons.more_horiz_rounded,
+              size: size * 0.42, color: scheme.outline),
+        ),
       ),
     );
   }

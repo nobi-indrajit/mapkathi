@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapkathi/l10n.dart';
 import 'package:mapkathi/models.dart';
@@ -19,7 +20,7 @@ Student mk(String name, List<BehaviourEntry> b, {List<SubjectRecord>? subs}) => 
 
 void main() {
   final now = DateTime(2026, 12, 19);
-  final l = L(AppLang.bn);
+  const l = L(AppLang.bn);
 
   test('dump', () {
     // A: nobody rated at all, attendance only from the register

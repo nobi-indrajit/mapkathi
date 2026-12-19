@@ -151,7 +151,7 @@ class BatchDetailScreen extends StatelessWidget {
                     onTap: () => openStudent(context, s.id),
                     child: Row(
                       children: [
-                        ScoreRing(s.attention, size: 46, l: l),
+                        ScoreOrNoData(s, size: 46, l: l),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(

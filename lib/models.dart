@@ -398,6 +398,25 @@ class Student {
   /// evidence the app should stay quiet rather than call it either way.
   bool get hasEvidence => presentBehaviour.isNotEmpty || allTopics.isNotEmpty;
 
+  /// Whether there is anything to *score*. Attendance is not a score: a child
+  /// whose only record is days attended has no attention number, and the app
+  /// says so instead of printing one.
+  bool get hasScoreEvidence => ratedBehaviour.isNotEmpty || allTopics.isNotEmpty;
+
+  /// Absences among the last five marked class days. The window is the same one
+  /// the attendance view shows, so the number he reads on a card matches it.
+  int get absencesInLastFive =>
+      behaviourSorted.take(5).where((e) => !e.present).length;
+
+  /// A pattern, not an event: one missed class is never a reason to flag a
+  /// child, two out of the last five is.
+  bool get absencePattern => absencesInLastFive >= 2;
+
+  /// Who belongs on the dashboard's attention list: a real score that says so,
+  /// or a run of absences even when there is no score to show.
+  bool get needsAttention =>
+      absencePattern || (hasScoreEvidence && attention >= 30);
+
   /// 0..100 — how much attention this student needs right now.
   /// Built as "100 minus health", so a single bad dimension (a topic he keeps
   /// getting wrong, or punctuality slipping) can raise it on its own.
@@ -407,7 +426,9 @@ class Student {
     // with nothing written about it stays neutral.
     // Subject strength alone, with no behaviour and no topics, is not enough
     // evidence to put someone on the attention list.
-    if (presentBehaviour.isEmpty && allTopics.isEmpty) return 20;
+    // No rating and no topic means no score. A number here would be a claim
+    // about a child from nothing, so the screens show "not enough yet" instead.
+    if (!hasScoreEvidence) return 20;
     final parts = <List<double>>[];
     final rated = ratedBehaviour;
     if (rated.isNotEmpty) {
@@ -436,8 +457,9 @@ class Student {
     }
     final health = weight == 0 ? 50.0 : sum / weight * 100;
     var score = 100 - health;
-    // Repeated absences must surface rather than fade out as the log empties.
-    score += recentAbsences.clamp(0, 3) / 3 * 45;
+    // Absences count by how often he is missing, not as a flat penalty for a
+    // single day: three out of the last five classes is a pattern, one is not.
+    score += absencesInLastFive / 5 * 45;
     return score.round().clamp(0, 100);
   }
 

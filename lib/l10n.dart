@@ -185,6 +185,9 @@ class L {
   String get behaviourDims => t('আচরণ (চার দিকের গড়)', 'Behaviour (4 aspects)');
   String get behaviourOverall => t('আচরণ (সামগ্রিক)', 'Behaviour (overall)');
   String get overallBehaviour => t('সামগ্রিক আচরণ', 'Overall behaviour');
+  String get notEnoughInfo => t('যথেষ্ট তথ্য নেই', 'Not enough yet');
+  String absenceReason(int count) => t(
+      'শেষ ৫ ক্লাসের ${n(count)}টেয় আসেনি', 'Missed $count of the last 5 classes');
   String get attendanceOnly => t('শুধু উপস্থিতি', 'Attendance only');
   String get behaviourTrend => t('আচরণের ধারা', 'Behaviour trend');
   String get outOf5 => t('/৫', '/5');

@@ -93,7 +93,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
               children: [
                 Row(
                   children: [
-                    ScoreRing(student.attention, size: 62, caption: l.attentionCaption, l: l),
+                    ScoreOrNoData(student, size: 62, caption: l.attentionCaption, l: l),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(
@@ -357,13 +357,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                           _scoreRow(context, l.attentionShort, b.attention, l),
                           _scoreRow(context, l.homeworkShort, b.homework, l),
                           _scoreRow(context, l.disciplineShort, b.discipline, l),
-                        ] else
-                          Text(
-                              b.present ? l.attendanceOnly : l.absent,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(color: scheme.onSurfaceVariant)),
+                        ],
                         if (b.note.trim().isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Text(b.note, style: Theme.of(context).textTheme.bodySmall),
