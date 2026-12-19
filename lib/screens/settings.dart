@@ -19,7 +19,7 @@ class SettingsScreen extends StatelessWidget {
                 .headlineSmall
                 ?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 18),
-        SectionTitle('থিম'),
+        const SectionTitle('থিম'),
         SoftCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -52,7 +52,7 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
-        SectionTitle('ব্যাকআপ ও ফিরিয়ে আনা',
+        const SectionTitle('ব্যাকআপ ও ফিরিয়ে আনা',
             subtitle: 'ফোন বদলালে বা নষ্ট হলে এই ফাইল থেকেই সব ফিরে আসবে'),
         SoftCard(
           child: Column(
@@ -107,7 +107,7 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
-        SectionTitle('তথ্য'),
+        const SectionTitle('তথ্য'),
         SoftCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

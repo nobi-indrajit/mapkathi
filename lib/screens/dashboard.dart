@@ -81,7 +81,7 @@ class DashboardScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 22),
-          SectionTitle('যাদের এখন নজর দরকার',
+          const SectionTitle('যাদের এখন নজর দরকার',
               subtitle: 'আচরণ, দুর্বল টপিক আর সাম্প্রতিকতা মিলিয়ে হিসাব'),
           if (needAttention.isEmpty)
             SoftCard(
@@ -89,7 +89,7 @@ class DashboardScreen extends StatelessWidget {
                 children: [
                   Icon(Icons.check_circle_rounded, color: attentionColor(20)),
                   const SizedBox(width: 12),
-                  Expanded(
+                  const Expanded(
                     child: Text('এই মুহূর্তে কারও জন্য বাড়তি নজর দরকার নেই। '
                         'নতুন আচরণ বা নোট যোগ করলে হিসাব আবার আপডেট হবে।'),
                   ),
@@ -102,11 +102,11 @@ class DashboardScreen extends StatelessWidget {
                   child: _AttentionTile(student: s, batchName: store.batchName(s.batchId)),
                 )),
           const SizedBox(height: 20),
-          SectionTitle('ব্যাচের দুর্বল বিষয়',
+          const SectionTitle('ব্যাচের দুর্বল বিষয়',
               subtitle: 'ব্যাচের গড় হিসাবে সবচেয়ে পিছিয়ে থাকা বিষয়'),
           _BatchWeakness(store: store),
           const SizedBox(height: 20),
-          SectionTitle('সাম্প্রতিক নোট'),
+          const SectionTitle('সাম্প্রতিক নোট'),
           _RecentNotes(store: store),
         ],
       ],

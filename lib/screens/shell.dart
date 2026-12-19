@@ -178,7 +178,7 @@ class _WebMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final items = const [
+    const items = [
       ('ড্যাশবোর্ড', Icons.dashboard_outlined),
       ('ছাত্রছাত্রী', Icons.people_outline_rounded),
       ('ব্যাচ', Icons.groups_outlined),
