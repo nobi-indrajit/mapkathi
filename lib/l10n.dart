@@ -104,6 +104,13 @@ class L {
       'Punctuality, attention, homework, discipline in class');
   String get entry => t('এন্ট্রি', 'Entry');
   String get behaviourEntry => t('আচরণের এন্ট্রি', 'Behaviour entry');
+  String get behaviourEntryEdit => t('এন্ট্রি সম্পাদনা', 'Edit entry');
+  String get entryOptions => t('এন্ট্রির কাজ', 'Entry options');
+  String showAllEntries(String n) =>
+      t('সব $nটি এন্ট্রি দেখুন', 'Show all $n entries');
+  String get showFewerEntries => t('কম দেখান', 'Show fewer');
+  String entryDeleted(String date) =>
+      t('$date-এর এন্ট্রি মুছে ফেলা হয়েছে', 'Entry of $date deleted');
   String get behaviourEmpty => t(
       'প্রতিটি ক্লাসের পর এক মিনিটে এন্ট্রি দিন। তাহলে ধারা আর নজরের হিসাব তৈরি হবে।',
       'One entry after each class takes a minute, and then the trend and the attention score appear.');

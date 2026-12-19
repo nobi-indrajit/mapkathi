@@ -171,7 +171,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                                 if (s.behaviour.isNotEmpty)
                                   '${l.latestEntry} ${l.shortDate(s.behaviourSorted.first.date)}',
                               ].join(' • '),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context)
                                   .textTheme

@@ -14,14 +14,24 @@ Future<void> openStudent(BuildContext context, String id) {
   return Navigator.of(context).push(appRoute<void>(StudentDetailScreen(studentId: id)));
 }
 
-class StudentDetailScreen extends StatelessWidget {
+class StudentDetailScreen extends StatefulWidget {
   final String studentId;
 
   const StudentDetailScreen({super.key, required this.studentId});
 
   @override
+  State<StudentDetailScreen> createState() => _StudentDetailScreenState();
+}
+
+class _StudentDetailScreenState extends State<StudentDetailScreen> {
+  /// The log shows the newest dozen entries; older ones are one tap away, so
+  /// every entry can still be edited or deleted.
+  bool _showAllEntries = false;
+
+  @override
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
+    final studentId = widget.studentId;
     final l = store.l;
     final student = store.students.where((s) => s.id == studentId).firstOrNull;
     if (student == null) {
@@ -222,7 +232,7 @@ class StudentDetailScreen extends StatelessWidget {
           if (behaviour.isEmpty)
             SoftCard(child: Text(l.behaviourEmpty, style: TextStyle(color: scheme.onSurfaceVariant)))
           else
-            ...behaviour.take(12).map((b) => Padding(
+            ...(_showAllEntries ? behaviour : behaviour.take(12)).map((b) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: SoftCard(
                     padding: const EdgeInsets.all(14),
@@ -240,6 +250,42 @@ class StudentDetailScreen extends StatelessWidget {
                             Pill(
                                 '${l.t('গড়', 'Avg')} ${l.fixed(b.mean)}${l.outOf5}',
                                 color: ratingColor(b.mean.round())),
+                            SizedBox(
+                              width: 30,
+                              height: 30,
+                              child: PopupMenuButton<String>(
+                                tooltip: l.entryOptions,
+                                padding: EdgeInsets.zero,
+                                iconSize: 18,
+                                icon: Icon(Icons.more_vert_rounded,
+                                    color: scheme.onSurfaceVariant),
+                                onSelected: (v) => v == 'edit'
+                                    ? _editBehaviour(context, student, b)
+                                    : _deleteBehaviour(context, student, b),
+                                itemBuilder: (_) => [
+                                  PopupMenuItem(
+                                      value: 'edit',
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.edit_outlined, size: 18),
+                                          const SizedBox(width: 10),
+                                          Text(l.edit),
+                                        ],
+                                      )),
+                                  PopupMenuItem(
+                                      value: 'delete',
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.delete_outline_rounded,
+                                              size: 18, color: scheme.error),
+                                          const SizedBox(width: 10),
+                                          Text(l.delete,
+                                              style: TextStyle(color: scheme.error)),
+                                        ],
+                                      )),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 10),
@@ -255,6 +301,17 @@ class StudentDetailScreen extends StatelessWidget {
                     ),
                   ),
                 )),
+          if (behaviour.length > 12)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () =>
+                    setState(() => _showAllEntries = !_showAllEntries),
+                child: Text(_showAllEntries
+                    ? l.showFewerEntries
+                    : l.showAllEntries(l.n(behaviour.length))),
+              ),
+            ),
           const SizedBox(height: 22),
           SectionTitle(l.notes,
               subtitle: l.notesSub,
@@ -353,6 +410,50 @@ class StudentDetailScreen extends StatelessWidget {
     if (entry == null) return;
     student.behaviour.add(entry);
     await store.updateStudent(student);
+  }
+
+  /// Editing an entry keeps the same record and the same date unless he picks
+  /// another date in the sheet himself.
+  Future<void> _editBehaviour(
+      BuildContext context, Student student, BehaviourEntry entry) async {
+    final store = AppScope.of(context);
+    final edited = await showModalBottomSheet<BehaviourEntry>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _BehaviourSheet(initial: entry),
+    );
+    if (edited == null) return;
+    final i = student.behaviour.indexWhere((e) => e.id == entry.id);
+    if (i < 0) return;
+    edited.id = entry.id;
+    student.behaviour[i] = edited;
+    await store.updateStudent(student);
+  }
+
+  /// The entry leaves the list in place and can be put back from the same
+  /// screen with one tap, at its old position.
+  Future<void> _deleteBehaviour(
+      BuildContext context, Student student, BehaviourEntry entry) async {
+    final store = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final i = student.behaviour.indexWhere((e) => e.id == entry.id);
+    if (i < 0) return;
+    student.behaviour.removeAt(i);
+    await store.updateStudent(student);
+    final l = store.l;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      content: Text(l.entryDeleted(l.shortDate(entry.date))),
+      action: SnackBarAction(
+        label: l.undo,
+        onPressed: () async {
+          final at = i.clamp(0, student.behaviour.length);
+          student.behaviour.insert(at, entry);
+          await store.updateStudent(student);
+        },
+      ),
+    ));
   }
 
   Future<void> _addNote(BuildContext context, Student student) async {
@@ -573,19 +674,33 @@ class _TopicDialogState extends State<_TopicDialog> {
 }
 
 class _BehaviourSheet extends StatefulWidget {
-  const _BehaviourSheet();
+  final BehaviourEntry? initial;
+
+  const _BehaviourSheet({this.initial});
 
   @override
   State<_BehaviourSheet> createState() => _BehaviourSheetState();
 }
 
 class _BehaviourSheetState extends State<_BehaviourSheet> {
-  DateTime _date = DateTime.now();
-  int _punctuality = 4;
-  int _attention = 4;
-  int _homework = 4;
-  int _discipline = 4;
+  late DateTime _date;
+  late int _punctuality;
+  late int _attention;
+  late int _homework;
+  late int _discipline;
   final TextEditingController _note = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.initial;
+    _date = e?.date ?? DateTime.now();
+    _punctuality = e?.punctuality ?? 4;
+    _attention = e?.attention ?? 4;
+    _homework = e?.homework ?? 4;
+    _discipline = e?.discipline ?? 4;
+    _note.text = e?.note ?? '';
+  }
 
   @override
   void dispose() {
@@ -604,7 +719,8 @@ class _BehaviourSheetState extends State<_BehaviourSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l.behaviourEntry,
+            Text(
+                widget.initial == null ? l.behaviourEntry : l.behaviourEntryEdit,
                 style: Theme.of(context)
                     .textTheme
                     .titleLarge
@@ -640,12 +756,14 @@ class _BehaviourSheetState extends State<_BehaviourSheet> {
                 Navigator.pop(
                   context,
                   BehaviourEntry(
+                    id: widget.initial?.id,
                     date: _date,
                     punctuality: _punctuality,
                     attention: _attention,
                     homework: _homework,
                     discipline: _discipline,
                     note: _note.text.trim(),
+                    present: widget.initial?.present ?? true,
                   ),
                 );
               },
