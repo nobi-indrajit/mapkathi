@@ -34,6 +34,12 @@ class L {
       ? bengaliDate(d)
       : '${d.day} ${_enMonths[d.month - 1]}, ${d.year}';
 
+  /// Day and month only, for a sentence that names a date: "১৫/১২" in Bangla,
+  /// "15 December" in English, because 15/12 is ambiguous to an English reader.
+  String dayMonth(DateTime d) => isBn
+      ? '${bn(d.day.toString().padLeft(2, '0'))}/${bn(d.month.toString().padLeft(2, '0'))}'
+      : '${d.day} ${_enMonths[d.month - 1]}';
+
   String shortDate(DateTime d) {
     final dd = d.day.toString().padLeft(2, '0');
     final mm = d.month.toString().padLeft(2, '0');

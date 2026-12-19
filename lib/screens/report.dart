@@ -120,14 +120,12 @@ String buildParentReport(Student s, String batchName, L l,
     // A count tells a parent how many; the dates tell them which days, which is
     // what they actually want. Short form, the same as every other date in a
     // report, and never more than three plus the rest counted.
-    String dayMonth(DateTime d) =>
-        '${l.n(d.day.toString().padLeft(2, '0'))}/${l.n(d.month.toString().padLeft(2, '0'))}';
     final absentDays = window.where((e) => !e.present).map((e) => e.date).toList();
-    final shownDays = absentDays.take(3).map(dayMonth).toList();
+    final shownDays = absentDays.take(3).map(l.dayMonth).toList();
     final rest = absentDays.length - shownDays.length;
     final joined = shownDays.length == 1
         ? shownDays.first
-        : '${shownDays.sublist(0, shownDays.length - 1).join(', ')} ও ${shownDays.last}';
+        : '${shownDays.sublist(0, shownDays.length - 1).join(', ')}${bn ? ' ও ' : ' and '}${shownDays.last}';
     // A heading of its own, so the absence never reads as another item under
     // "needs more attention".
     behaviour.add(bn ? 'উপস্থিতি:' : 'Attendance:');
