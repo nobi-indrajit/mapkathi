@@ -287,27 +287,34 @@ class Student {
   /// Built as "100 minus health", so a single bad dimension (a topic he keeps
   /// getting wrong, or punctuality slipping) can raise it on its own.
   int get attention {
-    double health = 0;
+    // Weighted over whichever evidence exists, so a student with strong
+    // subjects but no behaviour log yet is not painted red, and a new name
+    // with nothing written about it stays neutral.
+    final parts = <List<double>>[];
     if (behaviour.isNotEmpty) {
       final recent = recentBehaviour;
-      final mean = behaviourAvg;
       final worst = recent
           .map((e) => [e.punctuality, e.attention, e.homework, e.discipline]
               .reduce((a, b) => a < b ? a : b))
           .reduce((a, b) => a < b ? a : b);
-      health += mean / 5 * 40;
-      health += worst / 5 * 20;
+      parts.add([behaviourAvg / 5 * 40, 40]);
+      parts.add([worst / 5 * 20, 20]);
     }
-    final topics = allTopics;
-    if (topics.isNotEmpty) {
-      final weakRatio = weakTopics.length / topics.length;
-      health += (1 - weakRatio) * 25;
-    } else {
-      health += 12;
+    if (allTopics.isNotEmpty) {
+      final weakRatio = weakTopics.length / allTopics.length;
+      parts.add([(1 - weakRatio) * 25, 25]);
     }
     if (subjects.isNotEmpty) {
-      health += subjectAvg / 5 * 15;
+      parts.add([subjectAvg / 5 * 15, 15]);
     }
+    if (parts.isEmpty) return 20;
+    double sum = 0;
+    double weight = 0;
+    for (final p in parts) {
+      sum += p[0];
+      weight += p[1];
+    }
+    final health = sum / weight * 100;
     return (100 - health).round().clamp(0, 100);
   }
 
