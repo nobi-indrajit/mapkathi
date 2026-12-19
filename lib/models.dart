@@ -1,0 +1,293 @@
+import 'dart:math' as math;
+
+final math.Random _rnd = math.Random();
+
+String newId() =>
+    '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${_rnd.nextInt(46656).toRadixString(36)}';
+
+const List<String> _bnMonths = [
+  'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+  'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
+];
+
+String bengaliDate(DateTime d) => '${d.day} ${_bnMonths[d.month - 1]}, ${d.year}';
+
+String shortDate(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+int asInt(dynamic v, [int fallback = 0]) {
+  if (v is num) return v.toInt();
+  if (v is String) return int.tryParse(v) ?? fallback;
+  return fallback;
+}
+
+double asDouble(dynamic v, [double fallback = 0]) {
+  if (v is num) return v.toDouble();
+  if (v is String) return double.tryParse(v) ?? fallback;
+  return fallback;
+}
+
+String asStr(dynamic v, [String fallback = '']) => v is String ? v : fallback;
+
+class Batch {
+  String id;
+  String name;
+  String subject;
+  String schedule;
+
+  Batch({String? id, required this.name, this.subject = '', this.schedule = ''})
+      : id = id ?? newId();
+
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'name': name, 'subject': subject, 'schedule': schedule};
+
+  factory Batch.fromJson(Map<String, dynamic> j) => Batch(
+        id: asStr(j['id'], newId()),
+        name: asStr(j['name']),
+        subject: asStr(j['subject']),
+        schedule: asStr(j['schedule']),
+      );
+}
+
+class Topic {
+  String id;
+  String name;
+  int strength; // 1..5
+  bool struggling;
+  String note;
+
+  Topic({String? id, required this.name, this.strength = 3, this.struggling = false, this.note = ''})
+      : id = id ?? newId();
+
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'name': name, 'strength': strength, 'struggling': struggling, 'note': note};
+
+  factory Topic.fromJson(Map<String, dynamic> j) => Topic(
+        id: asStr(j['id'], newId()),
+        name: asStr(j['name']),
+        strength: asInt(j['strength'], 3).clamp(1, 5),
+        struggling: j['struggling'] == true,
+        note: asStr(j['note']),
+      );
+
+  bool get isWeak => struggling || strength <= 2;
+  bool get isStrong => !struggling && strength >= 4;
+}
+
+class SubjectRecord {
+  String id;
+  String name;
+  int strength; // 1..5
+  List<Topic> topics;
+
+  SubjectRecord({String? id, required this.name, this.strength = 3, List<Topic>? topics})
+      : id = id ?? newId(),
+        topics = topics ?? [];
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'strength': strength,
+        'topics': topics.map((t) => t.toJson()).toList(),
+      };
+
+  factory SubjectRecord.fromJson(Map<String, dynamic> j) => SubjectRecord(
+        id: asStr(j['id'], newId()),
+        name: asStr(j['name']),
+        strength: asInt(j['strength'], 3).clamp(1, 5),
+        topics: ((j['topics'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => Topic.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+      );
+}
+
+class BehaviourEntry {
+  String id;
+  DateTime date;
+  int punctuality; // 1..5
+  int attention;
+  int homework;
+  int discipline;
+  String note;
+
+  BehaviourEntry({
+    String? id,
+    required this.date,
+    this.punctuality = 3,
+    this.attention = 3,
+    this.homework = 3,
+    this.discipline = 3,
+    this.note = '',
+  }) : id = id ?? newId();
+
+  double get mean => (punctuality + attention + homework + discipline) / 4.0;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'date': date.toIso8601String(),
+        'punctuality': punctuality,
+        'attention': attention,
+        'homework': homework,
+        'discipline': discipline,
+        'note': note,
+      };
+
+  factory BehaviourEntry.fromJson(Map<String, dynamic> j) => BehaviourEntry(
+        id: asStr(j['id'], newId()),
+        date: DateTime.tryParse(asStr(j['date'])) ?? DateTime.now(),
+        punctuality: asInt(j['punctuality'], 3).clamp(1, 5),
+        attention: asInt(j['attention'], 3).clamp(1, 5),
+        homework: asInt(j['homework'], 3).clamp(1, 5),
+        discipline: asInt(j['discipline'], 3).clamp(1, 5),
+        note: asStr(j['note']),
+      );
+}
+
+class NoteEntry {
+  String id;
+  DateTime date;
+  String text;
+
+  NoteEntry({String? id, required this.date, required this.text}) : id = id ?? newId();
+
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'date': date.toIso8601String(), 'text': text};
+
+  factory NoteEntry.fromJson(Map<String, dynamic> j) => NoteEntry(
+        id: asStr(j['id'], newId()),
+        date: DateTime.tryParse(asStr(j['date'])) ?? DateTime.now(),
+        text: asStr(j['text']),
+      );
+}
+
+class Student {
+  String id;
+  String name;
+  String className;
+  String batchId;
+  String guardianName;
+  String guardianPhone;
+  DateTime joined;
+  List<SubjectRecord> subjects;
+  List<BehaviourEntry> behaviour;
+  List<NoteEntry> notes;
+
+  Student({
+    String? id,
+    required this.name,
+    this.className = '',
+    this.batchId = '',
+    this.guardianName = '',
+    this.guardianPhone = '',
+    DateTime? joined,
+    List<SubjectRecord>? subjects,
+    List<BehaviourEntry>? behaviour,
+    List<NoteEntry>? notes,
+  })  : id = id ?? newId(),
+        joined = joined ?? DateTime.now(),
+        subjects = subjects ?? [],
+        behaviour = behaviour ?? [],
+        notes = notes ?? [];
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'className': className,
+        'batchId': batchId,
+        'guardianName': guardianName,
+        'guardianPhone': guardianPhone,
+        'joined': joined.toIso8601String(),
+        'subjects': subjects.map((s) => s.toJson()).toList(),
+        'behaviour': behaviour.map((b) => b.toJson()).toList(),
+        'notes': notes.map((n) => n.toJson()).toList(),
+      };
+
+  factory Student.fromJson(Map<String, dynamic> j) => Student(
+        id: asStr(j['id'], newId()),
+        name: asStr(j['name']),
+        className: asStr(j['className']),
+        batchId: asStr(j['batchId']),
+        guardianName: asStr(j['guardianName']),
+        guardianPhone: asStr(j['guardianPhone']),
+        joined: DateTime.tryParse(asStr(j['joined'])) ?? DateTime.now(),
+        subjects: ((j['subjects'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => SubjectRecord.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+        behaviour: ((j['behaviour'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => BehaviourEntry.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+        notes: ((j['notes'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => NoteEntry.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+      );
+
+  double get subjectAvg {
+    if (subjects.isEmpty) return 0;
+    final sum = subjects.fold<int>(0, (a, s) => a + s.strength);
+    return sum / subjects.length;
+  }
+
+  List<BehaviourEntry> get behaviourSorted =>
+      [...behaviour]..sort((a, b) => b.date.compareTo(a.date));
+
+  List<BehaviourEntry> get recentBehaviour => behaviourSorted.take(5).toList();
+
+  double get behaviourAvg {
+    final recent = recentBehaviour;
+    if (recent.isEmpty) return 0;
+    return recent.fold<double>(0, (a, b) => a + b.mean) / recent.length;
+  }
+
+  double get latestBehaviour => behaviourSorted.isEmpty ? 0 : behaviourSorted.first.mean;
+
+  DateTime? get lastBehaviourDate => behaviourSorted.isEmpty ? null : behaviourSorted.first.date;
+
+  List<Topic> get allTopics => subjects.expand((s) => s.topics).toList();
+
+  List<Topic> get weakTopics => allTopics.where((t) => t.isWeak).toList();
+
+  List<Topic> get strongTopics => allTopics.where((t) => t.isStrong).toList();
+
+  SubjectRecord? get weakestSubject {
+    if (subjects.isEmpty) return null;
+    final list = [...subjects]..sort((a, b) => a.strength.compareTo(b.strength));
+    return list.first;
+  }
+
+  SubjectRecord? get strongestSubject {
+    if (subjects.isEmpty) return null;
+    final list = [...subjects]..sort((a, b) => b.strength.compareTo(a.strength));
+    return list.first;
+  }
+
+  /// 0..100 — how much attention this student needs right now.
+  int get attention {
+    double score = 0;
+    if (behaviour.isNotEmpty) {
+      score += (5 - behaviourAvg) / 5 * 45;
+    } else {
+      score += 30;
+    }
+    final weak = weakTopics.length;
+    score += math.min(weak, 6) / 6 * 25;
+    if (subjects.isNotEmpty) {
+      score += (5 - subjectAvg) / 5 * 20;
+    } else {
+      score += 10;
+    }
+    final last = lastBehaviourDate;
+    if (last == null) {
+      score += 10;
+    } else {
+      final days = DateTime.now().difference(last).inDays;
+      score += days >= 21 ? 10 : days / 21 * 10;
+    }
+    return score.round().clamp(0, 100);
+  }
+
+  List<NoteEntry> get notesSorted => [...notes]..sort((a, b) => b.date.compareTo(a.date));
+}
