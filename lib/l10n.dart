@@ -186,6 +186,7 @@ class L {
   String get behaviourOverall => t('আচরণ (সামগ্রিক)', 'Behaviour (overall)');
   String get overallBehaviour => t('সামগ্রিক আচরণ', 'Overall behaviour');
   String get notEnoughInfo => t('যথেষ্ট তথ্য নেই', 'Not enough yet');
+  String get absenceTag => t('অনুপস্থিতি', 'Absences');
   String get clearRating => t('রেটিং মুছুন', 'Clear rating');
   String clearRatingConfirm(String date) => t(
       '$date তারিখের রেটিং মুছে যাবে। উপস্থিতি বা অনুপস্থিতি যেমন আছে তেমনই থাকবে।',

@@ -200,7 +200,14 @@ class _AttentionTile extends StatelessWidget {
                         .bodySmall
                         ?.copyWith(color: scheme.onSurfaceVariant)),
                 const SizedBox(height: 8),
-                Pill(studentAttentionLabel(l, student),
+                // On this card the pill's job is to say why he is here. A
+                // student with no score is here because of his absences, so
+                // the pill says that rather than "not enough information",
+                // which would read as the app contradicting its own list.
+                Pill(
+                    student.hasScoreEvidence
+                        ? studentAttentionLabel(l, student)
+                        : l.absenceTag,
                     color: studentAttentionColor(student)),
               ],
             ),
