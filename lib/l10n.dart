@@ -106,6 +106,20 @@ class L {
   String get behaviourEntry => t('আচরণের এন্ট্রি', 'Behaviour entry');
   String get behaviourEntryEdit => t('এন্ট্রি সম্পাদনা', 'Edit entry');
   String get entryOptions => t('এন্ট্রির কাজ', 'Entry options');
+  String get noteOptions => t('নোটের কাজ', 'Note options');
+  String get noteEdit => t('নোট সম্পাদনা', 'Edit note');
+  String noteDeleted(String date) =>
+      t('$date-এর নোট মুছে ফেলা হয়েছে', 'Note of $date deleted');
+  String get attendance => t('হাজিরা', 'Attendance');
+  String get attendanceSub => t(
+      'শেষ কয়েকটি ক্লাসে কে এসেছে, কে আসেনি - প্রতিদিনের এন্ট্রি থেকেই তৈরি',
+      'Who came to the last few classes, read from the daily entries');
+  String get noEntryMark => t('এন্ট্রি নেই', 'No entry');
+  String get noAttendanceYet =>
+      t('এখনও হাজিরার এন্ট্রি নেই', 'No attendance entries yet');
+  String lastClasses(String n) => t('শেষ $nটি ক্লাস', 'Last $n classes');
+  String attendedOf(String came, String marked) =>
+      t('$came/$marked ক্লাসে এসেছে', 'Came to $came of $marked');
   String showAllEntries(String n) =>
       t('সব $nটি এন্ট্রি দেখুন', 'Show all $n entries');
   String get showFewerEntries => t('কম দেখান', 'Show fewer');

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'attendance.dart';
 import 'student_detail.dart';
 
 class BatchDetailScreen extends StatelessWidget {
@@ -65,7 +66,12 @@ class BatchDetailScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          SectionTitle(l.batchStudents),
+          SectionTitle(l.batchStudents,
+              trailing: TextButton.icon(
+                onPressed: () => openAttendance(context, batchId),
+                icon: const Icon(Icons.fact_check_outlined, size: 18),
+                label: Text(l.attendance),
+              )),
           if (students.isEmpty)
             SoftCard(
               child: Text(l.noStudentsInBatch,

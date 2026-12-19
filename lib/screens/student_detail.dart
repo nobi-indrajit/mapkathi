@@ -330,11 +330,52 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(l.shortDate(n.date),
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(color: scheme.onSurfaceVariant)),
+                        Row(
+                          children: [
+                            Text(l.shortDate(n.date),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(color: scheme.onSurfaceVariant)),
+                            const Spacer(),
+                            SizedBox(
+                              width: 30,
+                              height: 26,
+                              child: PopupMenuButton<String>(
+                                tooltip: l.noteOptions,
+                                padding: EdgeInsets.zero,
+                                iconSize: 18,
+                                icon: Icon(Icons.more_vert_rounded,
+                                    color: scheme.onSurfaceVariant),
+                                onSelected: (v) => v == 'edit'
+                                    ? _editNote(context, student, n)
+                                    : _deleteNote(context, student, n),
+                                itemBuilder: (_) => [
+                                  PopupMenuItem(
+                                      value: 'edit',
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.edit_outlined, size: 18),
+                                          const SizedBox(width: 10),
+                                          Text(l.edit),
+                                        ],
+                                      )),
+                                  PopupMenuItem(
+                                      value: 'delete',
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.delete_outline_rounded,
+                                              size: 18, color: scheme.error),
+                                          const SizedBox(width: 10),
+                                          Text(l.delete,
+                                              style: TextStyle(color: scheme.error)),
+                                        ],
+                                      )),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: 6),
                         Text(n.text),
                       ],
@@ -467,6 +508,44 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     if (text == null || text.trim().isEmpty) return;
     student.notes.add(NoteEntry(date: DateTime.now(), text: text.trim()));
     await store.updateStudent(student);
+  }
+
+  /// A note keeps its own date when edited; only its words change.
+  Future<void> _editNote(BuildContext context, Student student, NoteEntry note) async {
+    final store = AppScope.of(context);
+    final text = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _NoteSheet(initial: note.text),
+    );
+    if (text == null || text.trim().isEmpty) return;
+    final i = student.notes.indexWhere((n) => n.id == note.id);
+    if (i < 0) return;
+    student.notes[i] = NoteEntry(id: note.id, date: note.date, text: text.trim());
+    await store.updateStudent(student);
+  }
+
+  Future<void> _deleteNote(BuildContext context, Student student, NoteEntry note) async {
+    final store = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final i = student.notes.indexWhere((n) => n.id == note.id);
+    if (i < 0) return;
+    student.notes.removeAt(i);
+    await store.updateStudent(student);
+    final l = store.l;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      content: Text(l.noteDeleted(l.shortDate(note.date))),
+      action: SnackBarAction(
+        label: l.undo,
+        onPressed: () async {
+          final at = i.clamp(0, student.notes.length);
+          student.notes.insert(at, note);
+          await store.updateStudent(student);
+        },
+      ),
+    ));
   }
 }
 
@@ -794,14 +873,16 @@ class _BehaviourSheetState extends State<_BehaviourSheet> {
 }
 
 class _NoteSheet extends StatefulWidget {
-  const _NoteSheet();
+  final String? initial;
+
+  const _NoteSheet({this.initial});
 
   @override
   State<_NoteSheet> createState() => _NoteSheetState();
 }
 
 class _NoteSheetState extends State<_NoteSheet> {
-  final TextEditingController _text = TextEditingController();
+  late final TextEditingController _text = TextEditingController(text: widget.initial ?? '');
 
   @override
   void dispose() {
@@ -819,7 +900,7 @@ class _NoteSheetState extends State<_NoteSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l.newNote,
+          Text(widget.initial == null ? l.newNote : l.noteEdit,
               style: Theme.of(context)
                   .textTheme
                   .titleLarge
