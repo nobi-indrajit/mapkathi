@@ -420,7 +420,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(e.phone.isEmpty ? l.noNumber : e.phone,
+                        Text(e.phone.isEmpty ? l.noNumber : prettyPhone(e.phone),
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall
@@ -968,4 +968,13 @@ class _NoteSheetState extends State<_NoteSheet> {
       ),
     );
   }
+}
+
+/// The number as he used it, grouped so a long run of digits can be read and
+/// checked at a glance. The stored value is untouched.
+String prettyPhone(String digits) {
+  var d = digits;
+  if (d.startsWith('91') && d.length == 12) d = d.substring(2);
+  if (d.length == 10) return '${d.substring(0, 5)} ${d.substring(5)}';
+  return digits;
 }
