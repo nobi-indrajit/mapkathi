@@ -150,7 +150,10 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                   _kv(context, l.strongTopicCount,
                       '${l.n(student.strongTopics.length)}${l.topicCountSuffix}'),
                 ],
-                if (behaviour.length > 1) ...[
+                // Two points make a line, not a trend, and one point makes a
+                // strip with a dot at each end that looks like a chart that
+                // failed to load. Three entries is the first honest trend.
+                if (behaviour.length >= 3) ...[
                   const SizedBox(height: 14),
                   Text(l.behaviourTrend,
                       style: Theme.of(context)

@@ -184,7 +184,8 @@ class L {
   String get behaviourAverage => t('আচরণের গড় (শেষ ৫)', 'Behaviour average (last 5)');
   String get behaviourTrend => t('আচরণের ধারা', 'Behaviour trend');
   String get outOf5 => t('/৫', '/5');
-  String get topicCountSuffix => t(' টি', '');
+  // Joined to the number, the way every other count in the app reads.
+  String get topicCountSuffix => t('টি', '');
 
   String get batchWeakness => t('ব্যাচের দুর্বল বিষয়', 'Weakest subjects in each batch');
   String get batchWeaknessSub => t('ব্যাচের গড় হিসাবে সবচেয়ে পিছিয়ে থাকা বিষয়',
