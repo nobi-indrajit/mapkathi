@@ -53,16 +53,18 @@ String buildParentReport(Student s, String batchName, L l,
         ? '• ${strongTopics.join(', ')} — এই টপিকগুলোতে আত্মবিশ্বাস ভালো।'
         : '• Confident on ${strongTopics.join(', ')}.');
   }
-  if (s.behaviour.isNotEmpty) {
-    final recent = s.recentBehaviour;
-    final good = recent.where((e) => e.mean >= 4).length;
+  // Only classes that were actually rated. An absence day has no ratings, so it
+  // is not evidence of good behaviour and must never be counted as a zero.
+  final rated = s.presentBehaviour;
+  if (rated.isNotEmpty) {
+    final good = rated.where((e) => e.mean >= 4).length;
     if (good > 0) {
       b.writeln(bn
-          ? '• শেষ ${l.n(recent.length)} ক্লাসের মধ্যে ${l.n(good)} দিনে আচরণ খুব ভালো ছিল।'
-          : '• Behave very well in $good of the last ${recent.length == 1 ? 'class' : '${recent.length} classes'}.');
+          ? '• শেষ ${l.n(rated.length)} ক্লাসের মধ্যে ${l.n(good)} দিনে আচরণ খুব ভালো ছিল।'
+          : '• Behave very well in $good of the last ${rated.length == 1 ? 'class' : '${rated.length} classes'}.');
     }
   }
-  if (strongSubjects.isEmpty && strongTopics.isEmpty && s.behaviour.isEmpty) {
+  if (strongSubjects.isEmpty && strongTopics.isEmpty && rated.isEmpty) {
     b.writeln(bn
         ? '• এখনও বিস্তারিত তথ্য যোগ করা হয়নি, তাই এখানে কিছু লেখা যাচ্ছে না।'
         : '• Not enough recorded yet to say anything here.');
@@ -83,14 +85,12 @@ String buildParentReport(Student s, String batchName, L l,
         ? '• $names — এখানে বারবার আটকে যাচ্ছে।'
         : '• Keeps getting stuck on $names.');
   }
-  if (s.behaviour.isNotEmpty) {
-    final recent = s.recentBehaviour;
-    final punctual =
-        recent.map((e) => e.punctuality).reduce((a, c) => a + c) / recent.length;
-    final homework =
-        recent.map((e) => e.homework).reduce((a, c) => a + c) / recent.length;
-    final discipline =
-        recent.map((e) => e.discipline).reduce((a, c) => a + c) / recent.length;
+  if (rated.isNotEmpty) {
+    double avgOf(int Function(BehaviourEntry) pick) =>
+        rated.map(pick).reduce((a, c) => a + c) / rated.length;
+    final punctual = avgOf((e) => e.punctuality);
+    final homework = avgOf((e) => e.homework);
+    final discipline = avgOf((e) => e.discipline);
     if (punctual < 3.5) {
       b.writeln(bn
           ? '• ক্লাসে সময়মতো আসার দিকে নজর দিতে হবে।'
@@ -107,28 +107,41 @@ String buildParentReport(Student s, String batchName, L l,
           : '• A little help holding attention in class would go a long way.');
     }
   }
-  if (weakSubjects.isEmpty && s.weakTopics.isEmpty) {
+  if (weakSubjects.isEmpty && s.weakTopics.isEmpty && rated.isEmpty) {
+    // Nothing weak has been recorded, but nothing has been recorded at all -
+    // claiming "no weak spot" here would be reassurance with no evidence.
+  } else if (weakSubjects.isEmpty && s.weakTopics.isEmpty) {
     b.writeln(bn
         ? '• বিশেষ কোনো দুর্বলতা এখন ধরা পড়েনি।'
         : '• No particular weak spot has shown up yet.');
   }
   b.writeln();
 
-  if (s.behaviour.isNotEmpty) {
-    final recent = s.recentBehaviour;
-    double avg(int Function(BehaviourEntry) pick) =>
-        recent.map(pick).reduce((a, c) => a + c) / recent.length;
+  if (rated.isEmpty) {
     b.writeln(bn
-        ? 'আচরণ (শেষ ${l.n(recent.length)} ক্লাসের গড়, ৫-এ):'
-        : 'Behaviour (average of the last ${recent.length == 1 ? 'class' : '${recent.length} classes'}, out of 5):');
-    b.writeln('• ${l.punctuality}: ${l.fixed(avg((e) => e.punctuality))}');
-    b.writeln('• ${l.attention}: ${l.fixed(avg((e) => e.attention))}');
-    b.writeln('• ${l.homework}: ${l.fixed(avg((e) => e.homework))}');
-    b.writeln('• ${l.discipline}: ${l.fixed(avg((e) => e.discipline))}');
+        ? 'ক্লাসের আচরণের রেটিং এখনও লেখা হয়নি, তাই আচরণের স্কোর দেওয়া যাচ্ছে না।'
+        : 'Class behaviour has not been rated yet, so there is no behaviour score to give.');
+    b.writeln();
+  } else {
+    double avgOf(int Function(BehaviourEntry) pick) =>
+        rated.map(pick).reduce((a, c) => a + c) / rated.length;
+    b.writeln(bn
+        ? 'আচরণ (শেষ ${l.n(rated.length)} ক্লাসের গড়, ৫-এ):'
+        : 'Behaviour (average of the last ${rated.length == 1 ? 'class' : '${rated.length} classes'}, out of 5):');
+    b.writeln('• ${l.punctuality}: ${l.fixed(avgOf((e) => e.punctuality))}');
+    b.writeln('• ${l.attention}: ${l.fixed(avgOf((e) => e.attention))}');
+    b.writeln('• ${l.homework}: ${l.fixed(avgOf((e) => e.homework))}');
+    b.writeln('• ${l.discipline}: ${l.fixed(avgOf((e) => e.discipline))}');
     b.writeln();
   }
 
-  if (bn) {
+  // The summary only ever says what the record can support. With no rated
+  // class and no topic, there is nothing to sum up.
+  if (!s.hasEvidence) {
+    b.writeln(bn
+        ? 'সামগ্রিক: এখনও ক্লাসের আচরণ বা টপিক নিয়ে কিছু লেখা হয়নি, তাই সামগ্রিক মন্তব্য দেওয়া যাচ্ছে না।'
+        : 'Overall: nothing has been recorded about class behaviour or topics yet, so there is no overall comment to give.');
+  } else if (bn) {
     b.writeln('সামগ্রিক: ${s.attention >= 55
         ? 'এখন ${s.name}-এর দিকে একটু বেশি নজর দেওয়া দরকার।'
         : s.attention >= 30
