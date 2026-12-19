@@ -332,6 +332,8 @@ class L {
   String absencesCount(int count) => t(
       'অনুপস্থিত ${n(count)} দিন',
       'Absent $count ${count == 1 ? 'day' : 'days'}');
+  String get callGuardian => t('ফোন করুন', 'Call');
+  String get callFailed => t('ফোন করা গেল না', 'Could not open the dialler');
   String get reportLogTitle => t('অভিভাবককে পাঠানো রিপোর্ট', 'Reports sent to guardians');
   String get reportLogSub =>
       t('কোন রিপোর্ট, কখন পাঠানো হয়েছে', 'Which report went out, and when');

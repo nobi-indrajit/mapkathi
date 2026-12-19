@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n.dart';
 import '../models.dart';
@@ -41,6 +42,8 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     final behaviour = student.behaviourSorted;
     // Newest first, straight from the append-only log.
     final sends = store.reportLog.where((e) => e.studentId == student.id).toList();
+    final guardianDigits =
+        student.guardianPhone.replaceAll(RegExp(r'[^0-9+]'), '');
 
     return Scaffold(
       appBar: AppBar(
@@ -160,6 +163,36 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                     label: Text(l.makeReport),
                   ),
                 ),
+                if (guardianDigits.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Icon(Icons.person_outline_rounded,
+                          size: 16, color: scheme.onSurfaceVariant),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(prettyPhone(guardianDigits),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600)),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        height: 40,
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => _callGuardian(context, guardianDigits),
+                          icon: const Icon(Icons.call_rounded, size: 18),
+                          label: Text(l.callGuardian),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -432,6 +465,21 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
         ],
       ),
     );
+  }
+
+  /// Opens the phone's dialler on the guardian's number. Nothing is dialled
+  /// until he presses call there, so a mistap cannot ring a parent.
+  Future<void> _callGuardian(BuildContext context, String digits) async {
+    var ok = false;
+    try {
+      ok = await launchUrl(Uri.parse('tel:$digits'));
+    } catch (_) {
+      ok = false;
+    }
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppScope.of(context).l.callFailed)));
+    }
   }
 
   Widget _kv(BuildContext context, String k, String v) {

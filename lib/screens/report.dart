@@ -127,10 +127,13 @@ String buildParentReport(Student s, String batchName, L l,
     }
   }
   if (rated.isEmpty) {
+    // A paragraph gap, so the absence fact does not run into this sentence.
+    if (behaviour.isNotEmpty) behaviour.add('');
     behaviour.add(bn
         ? 'ক্লাসের আচরণের রেটিং এখনও লেখা হয়নি, তাই আচরণের স্কোর দেওয়া যাচ্ছে না।'
         : 'Class behaviour has not been rated yet, so there is no behaviour score to give.');
   } else {
+    if (behaviour.isNotEmpty) behaviour.add('');
     double avgOf(int Function(BehaviourEntry) pick) =>
         rated.map(pick).reduce((a, c) => a + c) / rated.length;
     behaviour.add(bn
