@@ -21,7 +21,6 @@ class DashboardScreen extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final students = [...store.students]..sort((a, b) => b.attention.compareTo(a.attention));
     final needAttention = students.where((s) => s.attention >= 30).toList();
-    final today = DateTime.now();
 
     return ListView(
       key: const PageStorageKey('dashboard'),
@@ -38,11 +37,6 @@ class DashboardScreen extends StatelessWidget {
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.w700, letterSpacing: 0.2)),
                   const SizedBox(height: 4),
-                  Text(l.date(today),
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: scheme.onSurfaceVariant)),
                 ],
               ),
             ),
@@ -95,11 +89,17 @@ class DashboardScreen extends StatelessWidget {
                       accent: scheme.tertiary)),
               const SizedBox(width: 12),
               Expanded(
+                  // A red warning on a zero reads as an alarm with nothing
+                  // behind it, so the tile calms down when nobody needs him.
                   child: StatTile(
                       label: l.flagged,
                       value: l.n(needAttention.length),
-                      icon: Icons.priority_high_rounded,
-                      accent: const Color(0xFFD04B4B))),
+                      icon: needAttention.isEmpty
+                          ? Icons.check_circle_rounded
+                          : Icons.priority_high_rounded,
+                      accent: needAttention.isEmpty
+                          ? attentionColor(0)
+                          : const Color(0xFFD04B4B))),
             ],
           ),
           const SizedBox(height: 22),
