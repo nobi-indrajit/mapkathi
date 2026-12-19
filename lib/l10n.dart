@@ -76,6 +76,9 @@ class L {
   String get nameRequired => t('ছাত্রের নাম লিখুন', 'Enter the student name');
   String get searchHint => t('নাম বা ক্লাস দিয়ে খুঁজুন', 'Search by name or class');
   String get all => t('সব', 'All');
+  String get contentHitsTitle => t('নোট ও আচরণে', 'In notes and behaviour');
+  String get contentHitsSub =>
+      t('কোন ছাত্রের, কোন তারিখে লেখা', 'Which student, and the date it was written');
 
   String get subject => t('বিষয়', 'Subject');
   String get subjectsAndTopics => t('বিষয় ও টপিক', 'Subjects and topics');

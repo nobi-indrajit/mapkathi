@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models.dart';
 import '../store.dart';
 import '../tokens.dart';
 import '../theme.dart';
@@ -51,6 +52,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
         });
         break;
     }
+
+    final hits = _contentHits(store, _query);
 
     // Lazy: a tuition year is around a hundred students, and building every
     // card up front is what makes a long list feel heavy.
@@ -114,13 +117,57 @@ class _StudentsScreenState extends State<StudentsScreen> {
             ),
           ),
         ],
+        if (hits.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          SectionTitle(l.contentHitsTitle,
+              subtitle: l.contentHitsSub,
+              trailing: Text(l.n(hits.length),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant))),
+          ...hits.map((h) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: SoftCard(
+                  padding: const EdgeInsets.all(14),
+                  onTap: () => openStudent(context, h.student.id),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(h.student.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w700)),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(l.shortDate(h.date),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant)),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text.rich(_snippet(context, h.text, _query.trim(), scheme)),
+                    ],
+                  ),
+                ),
+              )),
+        ],
         const SizedBox(height: 16),
         ];
 
     return ListView.builder(
       key: const PageStorageKey('students'),
       padding: kPagePadding,
-      itemCount: headers.length + (list.isEmpty ? 1 : list.length),
+      itemCount: headers.length +
+          (list.isEmpty ? (hits.isEmpty ? 1 : 0) : list.length),
       itemBuilder: (context, i) {
         if (i < headers.length) return headers[i];
         if (list.isEmpty) {
@@ -199,4 +246,71 @@ class _StudentsScreenState extends State<StudentsScreen> {
       },
     );
   }
+
+  /// Every note and every behaviour note that contains the query, newest
+  /// first. Each hit keeps its student and date, because a note on its own is
+  /// useless when he is trying to remember who it was about.
+  List<_Hit> _contentHits(AppStore store, String query) {
+    final needle = query.trim().toLowerCase();
+    if (needle.length < 2) return const [];
+    final hits = <_Hit>[];
+    for (final s in store.students) {
+      for (final n in s.notes) {
+        if (n.text.toLowerCase().contains(needle)) {
+          hits.add(_Hit(s, n.date, n.text));
+        }
+      }
+      for (final b in s.behaviour) {
+        if (b.note.trim().isNotEmpty && b.note.toLowerCase().contains(needle)) {
+          hits.add(_Hit(s, b.date, b.note));
+        }
+      }
+    }
+    hits.sort((a, b) => b.date.compareTo(a.date));
+    return hits.take(20).toList();
+  }
+
+  /// A window of the text around the match, with the match in bold.
+  TextSpan _snippet(
+      BuildContext context, String text, String query, ColorScheme scheme) {
+    const window = 110;
+    final lower = text.toLowerCase();
+    final at = lower.indexOf(query.toLowerCase());
+    var start = 0;
+    if (at > 40) start = at - 40;
+    var end = text.length;
+    if (end - start > window) end = start + window;
+    var body = text.substring(start, end);
+    if (start > 0) body = '… $body';
+    if (end < text.length) body = '$body …';
+
+    final style = Theme.of(context).textTheme.bodySmall;
+    final bold = style?.copyWith(fontWeight: FontWeight.w700);
+    final spans = <TextSpan>[];
+    final hay = body.toLowerCase();
+    final q = query.toLowerCase();
+    var i = 0;
+    while (i < body.length) {
+      final hit = hay.indexOf(q, i);
+      if (hit < 0) {
+        spans.add(TextSpan(text: body.substring(i)));
+        break;
+      }
+      if (hit > i) spans.add(TextSpan(text: body.substring(i, hit)));
+      spans.add(TextSpan(
+          text: body.substring(hit, hit + q.length),
+          style: bold?.copyWith(
+              color: scheme.primary, backgroundColor: scheme.primary.withOpacity(0.12))));
+      i = hit + q.length;
+    }
+    return TextSpan(style: style, children: spans);
+  }
+}
+
+class _Hit {
+  final Student student;
+  final DateTime date;
+  final String text;
+
+  const _Hit(this.student, this.date, this.text);
 }
