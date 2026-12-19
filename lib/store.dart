@@ -35,33 +35,56 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Reads a saved document into the live store.
+  ///
+  /// Everything is parsed into locals before a single list is touched, so a
+  /// half-readable file can never leave him with an empty app. Throws
+  /// [FormatException] when the text is not a মাপকাঠি document at all.
   void _load(String raw) {
     final map = jsonDecode(raw);
-    if (map is! Map) return;
+    if (map is! Map) {
+      throw const FormatException('not a mapkathi document');
+    }
     final j = Map<String, dynamic>.from(map);
-    students
-      ..clear()
-      ..addAll(((j['students'] as List?) ?? const [])
-          .whereType<Map>()
-          .map((e) => Student.fromJson(Map<String, dynamic>.from(e))));
-    batches
-      ..clear()
-      ..addAll(((j['batches'] as List?) ?? const [])
-          .whereType<Map>()
-          .map((e) => Batch.fromJson(Map<String, dynamic>.from(e))));
+    // The marker is what tells his backup apart from any other JSON file he
+    // might pick - including a backup of the other app.
+    if (asStr(j['app']) != 'mapkathi') {
+      throw const FormatException('not a mapkathi document');
+    }
+    final nextStudents = ((j['students'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => Student.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    final nextBatches = ((j['batches'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => Batch.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    final nextLog = ((j['reportLog'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => ReportSend.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
     final t = asStr(j['theme'], 'system');
-    themeMode = ThemeMode.values.firstWhere((m) => m.name == t,
+    final nextTheme = ThemeMode.values.firstWhere((m) => m.name == t,
         orElse: () => ThemeMode.system);
     final lg = asStr(j['lang'], 'bn');
-    lang = lg == 'en' ? AppLang.en : AppLang.bn;
+    final nextLang = lg == 'en' ? AppLang.en : AppLang.bn;
     // Additive: files written before this field existed simply have none.
     final lb = j['lastBackupAt'];
-    lastBackupAt = lb is String ? DateTime.tryParse(lb) : null;
+    final nextLastBackup = lb is String ? DateTime.tryParse(lb) : null;
+
+    // Nothing can throw from here on, so the swap is all-or-nothing.
+    students
+      ..clear()
+      ..addAll(nextStudents);
+    batches
+      ..clear()
+      ..addAll(nextBatches);
     reportLog
       ..clear()
-      ..addAll(((j['reportLog'] as List?) ?? const [])
-          .whereType<Map>()
-          .map((e) => ReportSend.fromJson(Map<String, dynamic>.from(e))));
+      ..addAll(nextLog);
+    themeMode = nextTheme;
+    lang = nextLang;
+    lastBackupAt = nextLastBackup;
   }
 
   Map<String, dynamic> toJson() => {
@@ -213,17 +236,21 @@ class AppStore extends ChangeNotifier {
     return DateTime.now().difference(last).inDays >= 14;
   }
 
-  /// Returns null on cancel, an error message on failure, '' on success.
+  /// Returns null on cancel, 'ok' on success, 'notmapkathi' when the file is
+  /// not one of ours, 'failed' when it cannot be read at all.
   Future<String?> importBackup() async {
     final raw = await Storage.importBackup();
     if (raw == null) return null;
+    if (raw.trim().isEmpty) return 'failed';
     try {
       _load(raw);
+    } on FormatException {
+      return 'notmapkathi';
     } catch (_) {
       return 'failed';
     }
     await persist();
-    return '';
+    return 'ok';
   }
 
   Future<void> clearAll() async {

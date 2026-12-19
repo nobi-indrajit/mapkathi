@@ -126,8 +126,13 @@ class SettingsScreen extends StatelessWidget {
                   final err = await store.importBackup();
                   if (!context.mounted) return;
                   if (err == null) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text(err == 'ok' ? l.restored : l.restoreFailed)));
+                  final message = switch (err) {
+                    'ok' => l.restored,
+                    'notmapkathi' => l.restoreNotMine,
+                    _ => l.restoreFailed,
+                  };
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(message)));
                 },
               ),
             ],

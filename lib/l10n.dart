@@ -264,6 +264,9 @@ class L {
       'The backup file will replace everything currently in the app.');
   String get restoreYes => t('হ্যাঁ, ফিরিয়ে আনুন', 'Yes, restore');
   String get restored => t('ব্যাকআপ ফিরিয়ে আনা হয়েছে।', 'Backup restored.');
+  String get restoreNotMine => t(
+      'এটি মাপকাঠির ব্যাকআপ ফাইল নয়, তাই কিছু বদলানো হয়নি।',
+      'That is not a Mapkathi backup file, so nothing was changed.');
   String get restoreFailed => t('ফাইলটি পড়া গেল না। মাপকাঠির ব্যাকআপ ফাইল হলে আবার চেষ্টা করুন।',
       'That file could not be read. Try again with a Mapkathi backup file.');
   String get lastBackup => t('শেষ ব্যাকআপ', 'Last backup');
