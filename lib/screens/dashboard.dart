@@ -15,7 +15,7 @@ class DashboardScreen extends StatelessWidget {
     final store = AppScope.of(context);
     final scheme = Theme.of(context).colorScheme;
     final students = [...store.students]..sort((a, b) => b.attention.compareTo(a.attention));
-    final needAttention = students.where((s) => s.attention >= 55).toList();
+    final needAttention = students.where((s) => s.attention >= 30).toList();
     final today = DateTime.now();
 
     return ListView(

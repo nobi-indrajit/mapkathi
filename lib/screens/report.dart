@@ -80,9 +80,9 @@ String buildParentReport(Student s, String batchName) {
     b.writeln();
   }
 
-  b.writeln('সামগ্রিক: ${s.attention >= 65
+  b.writeln('সামগ্রিক: ${s.attention >= 55
       ? 'এখন ${s.name}-এর দিকে একটু বেশি নজর দেওয়া দরকার।'
-      : s.attention >= 40
+      : s.attention >= 30
           ? 'সাধারণভাবে ভালো চলছে, তবে নিয়মিত খেয়াল রাখা দরকার।'
           : 'ভালোভাবে এগোচ্ছে।'}');
 

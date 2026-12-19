@@ -51,13 +51,13 @@ ThemeData buildTheme(Brightness brightness, ColorScheme? dynamicScheme) {
 }
 
 Color attentionColor(int score) {
-  if (score >= 65) return const Color(0xFFD04B4B);
-  if (score >= 40) return const Color(0xFFCE8A15);
+  if (score >= 55) return const Color(0xFFD04B4B);
+  if (score >= 30) return const Color(0xFFCE8A15);
   return const Color(0xFF2E9168);
 }
 
 String attentionLabel(int score) {
-  if (score >= 65) return 'এখনই নজর দরকার';
-  if (score >= 40) return 'নজর রাখা ভালো';
+  if (score >= 55) return 'এখনই নজর দরকার';
+  if (score >= 30) return 'নজর রাখা ভালো';
   return 'ভালো চলছে';
 }

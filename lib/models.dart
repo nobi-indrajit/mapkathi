@@ -265,28 +265,31 @@ class Student {
   }
 
   /// 0..100 — how much attention this student needs right now.
+  /// Built as "100 minus health", so a single bad dimension (a topic he keeps
+  /// getting wrong, or punctuality slipping) can raise it on its own.
   int get attention {
-    double score = 0;
+    double health = 0;
     if (behaviour.isNotEmpty) {
-      score += (5 - behaviourAvg) / 5 * 45;
-    } else {
-      score += 30;
+      final recent = recentBehaviour;
+      final mean = behaviourAvg;
+      final worst = recent
+          .map((e) => [e.punctuality, e.attention, e.homework, e.discipline]
+              .reduce((a, b) => a < b ? a : b))
+          .reduce((a, b) => a < b ? a : b);
+      health += mean / 5 * 40;
+      health += worst / 5 * 20;
     }
-    final weak = weakTopics.length;
-    score += math.min(weak, 6) / 6 * 25;
+    final topics = allTopics;
+    if (topics.isNotEmpty) {
+      final weakRatio = weakTopics.length / topics.length;
+      health += (1 - weakRatio) * 25;
+    } else {
+      health += 12;
+    }
     if (subjects.isNotEmpty) {
-      score += (5 - subjectAvg) / 5 * 20;
-    } else {
-      score += 10;
+      health += subjectAvg / 5 * 15;
     }
-    final last = lastBehaviourDate;
-    if (last == null) {
-      score += 10;
-    } else {
-      final days = DateTime.now().difference(last).inDays;
-      score += days >= 21 ? 10 : days / 21 * 10;
-    }
-    return score.round().clamp(0, 100);
+    return (100 - health).round().clamp(0, 100);
   }
 
   List<NoteEntry> get notesSorted => [...notes]..sort((a, b) => b.date.compareTo(a.date));
