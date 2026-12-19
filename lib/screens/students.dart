@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../store.dart';
+import '../tokens.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'student_detail.dart';
@@ -52,7 +53,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+      key: const PageStorageKey('students'),
+      padding: kPagePadding,
       children: [
         Row(
           children: [
@@ -129,6 +131,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                   padding: const EdgeInsets.all(14),
                   onTap: () => openStudent(context, s.id),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CircleAvatar(
                         radius: 22,
@@ -146,6 +149,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(s.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleMedium
@@ -158,7 +163,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                                 if (s.subjects.isNotEmpty)
                                   '${l.subject} ${l.n(s.subjects.length)}',
                                 if (s.behaviour.isNotEmpty)
-                                  '${l.t('শেষ এন্ট্রি', 'Last entry')} ${l.shortDate(s.behaviourSorted.first.date)}',
+                                  '${l.latestEntry} ${l.shortDate(s.behaviourSorted.first.date)}',
                               ].join(' • '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -167,20 +172,19 @@ class _StudentsScreenState extends State<StudentsScreen> {
                                   .bodySmall
                                   ?.copyWith(color: scheme.onSurfaceVariant),
                             ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                if (s.absentLastEntry)
+                                  Pill(l.absent, color: const Color(0xFFD04B4B)),
+                                Pill(attentionLabel(l, s.attention),
+                                    color: attentionColor(s.attention)),
+                              ],
+                            ),
                           ],
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          if (s.absentLastEntry) ...[
-                            Pill(l.absent, color: const Color(0xFFD04B4B)),
-                            const SizedBox(height: 4),
-                          ],
-                          Pill(attentionLabel(l, s.attention),
-                              color: attentionColor(s.attention)),
-                        ],
                       ),
                     ],
                   ),

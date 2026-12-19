@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../nav.dart';
 import '../store.dart';
+import '../tokens.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'report.dart';
 import 'student_editor.dart';
 
 Future<void> openStudent(BuildContext context, String id) {
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => StudentDetailScreen(studentId: id)),
-  );
+  return Navigator.of(context).push(appRoute<void>(StudentDetailScreen(studentId: id)));
 }
 
 class StudentDetailScreen extends StatelessWidget {
@@ -68,7 +68,8 @@ class StudentDetailScreen extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
+        key: const PageStorageKey('profile'),
+        padding: kPagePadding,
         children: [
           SoftCard(
             child: Column(
@@ -127,7 +128,7 @@ class StudentDetailScreen extends StatelessWidget {
                     '${l.n(student.weakTopics.length)}${l.topicCountSuffix}'),
                 _kv(context, l.strongTopicCount,
                     '${l.n(student.strongTopics.length)}${l.topicCountSuffix}'),
-                if (behaviour.isNotEmpty) ...[
+                if (behaviour.length > 1) ...[
                   const SizedBox(height: 14),
                   Text(l.behaviourTrend,
                       style: Theme.of(context)

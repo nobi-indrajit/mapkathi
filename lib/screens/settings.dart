@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n.dart';
 import '../store.dart';
+import '../tokens.dart';
 import '../widgets.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -13,7 +14,8 @@ class SettingsScreen extends StatelessWidget {
     final l = store.l;
     final scheme = Theme.of(context).colorScheme;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+      key: const PageStorageKey('settings'),
+      padding: kPagePadding,
       children: [
         Text(l.settings,
             style: Theme.of(context)

@@ -8,7 +8,18 @@ ThemeData buildTheme(Brightness brightness, ColorScheme? dynamicScheme) {
   final scheme = dynamicScheme ??
       ColorScheme.fromSeed(seedColor: kSeed, brightness: brightness);
   final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: 'Bengali');
+  // Bengali needs a little more room than Latin: taller lines, no clipped
+  // ascenders on য/র/৺ combinations.
+  final text = base.textTheme.copyWith(
+    bodySmall: base.textTheme.bodySmall?.copyWith(height: 1.5),
+    bodyMedium: base.textTheme.bodyMedium?.copyWith(height: 1.5),
+    bodyLarge: base.textTheme.bodyLarge?.copyWith(height: 1.45),
+    titleSmall: base.textTheme.titleSmall?.copyWith(height: 1.35),
+    titleMedium: base.textTheme.titleMedium?.copyWith(height: 1.3),
+    titleLarge: base.textTheme.titleLarge?.copyWith(height: 1.25),
+  );
   return base.copyWith(
+    textTheme: text,
     scaffoldBackgroundColor: scheme.surface,
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,

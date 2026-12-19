@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../nav.dart';
 import '../store.dart';
+import '../tokens.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'daily.dart';
@@ -22,7 +24,8 @@ class DashboardScreen extends StatelessWidget {
     final today = DateTime.now();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+      key: const PageStorageKey('dashboard'),
+      padding: kPagePadding,
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,7 +60,7 @@ class DashboardScreen extends StatelessWidget {
           width: double.infinity,
           child: FilledButton.icon(
             onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const DailyMarkingScreen())),
+                appRoute<void>(const DailyMarkingScreen())),
             icon: const Icon(Icons.checklist_rounded, size: 18),
             label: Text(l.markToday),
           ),
@@ -151,6 +154,7 @@ class _AttentionTile extends StatelessWidget {
       onTap: () => openStudent(context, student.id),
       padding: const EdgeInsets.all(14),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ScoreRing(student.attention, size: 54, l: l),
           const SizedBox(width: 14),
@@ -159,6 +163,8 @@ class _AttentionTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(student.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
@@ -166,6 +172,8 @@ class _AttentionTile extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                     '${student.className.isEmpty ? l.t('ক্লাস নেই', 'No class') : student.className} • $batchName',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context)
                         .textTheme
                         .bodySmall
@@ -178,11 +186,12 @@ class _AttentionTile extends StatelessWidget {
                         .textTheme
                         .bodySmall
                         ?.copyWith(color: scheme.onSurfaceVariant)),
+                const SizedBox(height: 8),
+                Pill(attentionLabel(l, student.attention),
+                    color: attentionColor(student.attention)),
               ],
             ),
           ),
-          Pill(attentionLabel(l, student.attention),
-              color: attentionColor(student.attention)),
         ],
       ),
     );

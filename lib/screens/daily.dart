@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n.dart';
 import '../models.dart';
@@ -46,6 +47,7 @@ class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
   Future<void> _save(AppStore store, L l) async {
     final students = _students(store);
     if (students.isEmpty) return;
+    HapticFeedback.lightImpact();
     setState(() => _saving = true);
     final now = DateTime.now();
     final entries = <String, BehaviourEntry>{};
@@ -183,41 +185,49 @@ class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
                                       ButtonSegment(value: false, label: Text(l.absent)),
                                     ],
                                     selected: {row.present},
-                                    onSelectionChanged: (v) => setState(() {
-                                      row.present = v.first;
-                                      _touched = true;
-                                    }),
+                                    onSelectionChanged: (v) {
+                                      HapticFeedback.selectionClick();
+                                      setState(() {
+                                        row.present = v.first;
+                                        _touched = true;
+                                      });
+                                    },
                                   ),
                                 ],
                               ),
                               if (row.present) ...[
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 6),
+                                Text(l.quickRating,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(color: scheme.onSurfaceVariant)),
                                 Row(
                                   children: [
-                                    Text(l.quickRating,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(color: scheme.onSurfaceVariant)),
-                                    const SizedBox(width: 10),
                                     for (var star = 1; star <= 5; star++)
-                                      IconButton(
-                                        visualDensity: VisualDensity.compact,
-                                        padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(
-                                            minWidth: 32, minHeight: 32),
-                                        onPressed: () => setState(() {
-                                          row.rating = star;
-                                          _touched = true;
-                                        }),
-                                        icon: Icon(
-                                          star <= row.rating
-                                              ? Icons.circle_rounded
-                                              : Icons.circle_outlined,
-                                          size: 18,
-                                          color: star <= row.rating
-                                              ? scheme.primary
-                                              : scheme.outlineVariant,
+                                      SizedBox(
+                                        width: 48,
+                                        height: 48,
+                                        child: InkResponse(
+                                          radius: 24,
+                                          onTap: () {
+                                            HapticFeedback.selectionClick();
+                                            setState(() {
+                                              row.rating = star;
+                                              _touched = true;
+                                            });
+                                          },
+                                          child: Center(
+                                            child: Icon(
+                                              star <= row.rating
+                                                  ? Icons.circle_rounded
+                                                  : Icons.circle_outlined,
+                                              size: 20,
+                                              color: star <= row.rating
+                                                  ? scheme.primary
+                                                  : scheme.outlineVariant,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                   ],

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../nav.dart';
 import '../store.dart';
+import '../tokens.dart';
 import '../widgets.dart';
 import 'batch_detail.dart';
 
@@ -14,7 +16,8 @@ class BatchesScreen extends StatelessWidget {
     final l = store.l;
     final scheme = Theme.of(context).colorScheme;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+      key: const PageStorageKey('batches'),
+      padding: kPagePadding,
       children: [
         Row(
           children: [
@@ -48,8 +51,7 @@ class BatchesScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: SoftCard(
                 padding: const EdgeInsets.all(14),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => BatchDetailScreen(batchId: b.id))),
+                onTap: () => Navigator.of(context).push(appRoute<void>(BatchDetailScreen(batchId: b.id))),
                 child: Row(
                   children: [
                     CircleAvatar(

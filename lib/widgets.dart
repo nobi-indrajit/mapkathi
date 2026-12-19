@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'l10n.dart';
+import 'tokens.dart';
 import 'theme.dart';
 
 class SoftCard extends StatelessWidget {
@@ -14,7 +15,7 @@ class SoftCard extends StatelessWidget {
   const SoftCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(Sp.md),
     this.tint,
     this.onTap,
   });
@@ -26,13 +27,13 @@ class SoftCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: tint ?? scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: scheme.outlineVariant.withOpacity(0.45)),
         boxShadow: [
           BoxShadow(
-            color: scheme.shadow.withOpacity(0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+            color: scheme.shadow.withOpacity(Elev.card),
+            blurRadius: Elev.blur,
+            offset: Elev.offset,
           ),
         ],
       ),
@@ -40,7 +41,7 @@ class SoftCard extends StatelessWidget {
     );
     if (onTap == null) return body;
     return InkWell(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(R.md),
       onTap: onTap,
       child: body,
     );
@@ -58,7 +59,7 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12, top: 4),
+      padding: const EdgeInsets.only(bottom: Sp.sm, top: Sp.xxs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -256,7 +257,7 @@ class Pill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: color.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(R.pill),
         border: Border.all(color: color.withOpacity(0.35)),
       ),
       child: Row(
