@@ -21,7 +21,8 @@ class AttendanceScreen extends StatelessWidget {
   const AttendanceScreen({super.key, required this.batchId});
 
   static const int _columns = 6;
-  static const double _colWidth = 30;
+  static const double _colWidth = 34;
+  static const double _cellHeight = 44;
 
   @override
   Widget build(BuildContext context) {
@@ -136,7 +137,7 @@ class AttendanceScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 2),
-                  ...students.map((s) => _studentRow(context, l, scheme, s, shown)),
+                  ...students.map((s) => _studentRow(context, store, l, scheme, s, shown)),
                 ],
               ),
             ),
@@ -160,8 +161,72 @@ class AttendanceScreen extends StatelessWidget {
     );
   }
 
-  Widget _studentRow(BuildContext context, L l, ColorScheme scheme, Student s,
-      List<DateTime> shown) {
+
+  /// One tap on a cell flips that student's presence for that class, because a
+  /// register gets corrected in a hurry. Every flip offers the same undo the
+  /// behaviour entries use, so a mistap costs one tap, never a wrong record.
+  Future<void> _toggleCell(
+      BuildContext context, AppStore store, Student s, DateTime day) async {
+    final l = store.l;
+    final messenger = ScaffoldMessenger.of(context);
+    final same = s.behaviour
+        .where((e) => e.date.year == day.year && e.date.month == day.month && e.date.day == day.day)
+        .toList();
+    final entry = same.isEmpty ? null : same.first;
+
+    if (entry == null) {
+      // No entry for that day counts as present, so the tap records him absent.
+      final made = BehaviourEntry(
+          date: DateTime(day.year, day.month, day.day),
+          punctuality: 1,
+          attention: 1,
+          homework: 1,
+          discipline: 1,
+          present: false);
+      s.behaviour.add(made);
+      await store.persist();
+      _say(messenger, l, '${s.name} — ${l.absent}', () async {
+        s.behaviour.removeWhere((e) => e.id == made.id);
+        await store.persist();
+      });
+      return;
+    }
+
+    final wasPresent = entry.present;
+    final wasRatings = [entry.punctuality, entry.attention, entry.homework, entry.discipline];
+    entry.present = !wasPresent;
+    if (entry.present &&
+        wasRatings.every((r) => r == 1)) {
+      // An absence carries no rating of its own; give it the register's default
+      // rather than letting the absence's 1s read as a bad score.
+      entry.punctuality = 4;
+      entry.attention = 4;
+      entry.homework = 4;
+      entry.discipline = 4;
+    }
+    await store.persist();
+    _say(messenger, l, '${s.name} — ${entry.present ? l.present : l.absent}', () async {
+      entry.present = wasPresent;
+      entry.punctuality = wasRatings[0];
+      entry.attention = wasRatings[1];
+      entry.homework = wasRatings[2];
+      entry.discipline = wasRatings[3];
+      await store.persist();
+    });
+  }
+
+  void _say(ScaffoldMessengerState messenger, L l, String text,
+      Future<void> Function() undo) {
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      content: Text(text),
+      duration: const Duration(seconds: 5),
+      action: SnackBarAction(label: l.undo, onPressed: () => undo()),
+    ));
+  }
+
+  Widget _studentRow(BuildContext context, AppStore store, L l, ColorScheme scheme,
+      Student s, List<DateTime> shown) {
     int came = 0;
     int marked = 0;
     final marks = shown.map((d) {
@@ -202,23 +267,29 @@ class AttendanceScreen extends StatelessWidget {
                 ],
               ),
             ),
-            ...marks.map((m) => SizedBox(
-                  width: _colWidth,
+            for (var i = 0; i < marks.length; i++)
+              SizedBox(
+                width: _colWidth,
+                height: _cellHeight,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => _toggleCell(context, store, s, shown[i]),
                   child: Center(
                     child: Container(
-                      width: 13,
-                      height: 13,
+                      width: 14,
+                      height: 14,
                       decoration: BoxDecoration(
-                        color: m == null
+                        color: marks[i] == null
                             ? scheme.outlineVariant.withOpacity(0.5)
-                            : m
+                            : marks[i]!
                                 ? presentColor
                                 : absentColor,
                         shape: BoxShape.circle,
                       ),
                     ),
                   ),
-                )),
+                ),
+              ),
           ],
         ),
       ),
