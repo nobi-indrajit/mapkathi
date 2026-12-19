@@ -333,6 +333,20 @@ class L {
       'অনুপস্থিত ${n(count)} দিন',
       'Absent $count ${count == 1 ? 'day' : 'days'}');
   String get markToday => t('আজকের হাজিরা নিন', "Mark today's class");
+
+  /// "১ম ব্যাচ: আজ ৫ জনের এন্ট্রি বাকি" / "Batch 1: 5 with no entry today".
+  /// Without a batch name it covers every batch he is marking today.
+  String pendingTodayTitle(int count, String? batchName) {
+    final body = t(
+        'আজ ${n(count)} জনের এন্ট্রি বাকি',
+        '$count ${count == 1 ? 'student has' : 'students have'} no entry today');
+    return batchName == null ? body : '$batchName: $body';
+  }
+
+  String get pendingTodaySub => t('ট্যাপ করে বাকিদের এন্ট্রি দিন', 'Tap to mark the ones left');
+  String get pendingTodaySheetTitle => t('আজ কার কার এন্ট্রি বাকি', 'Who is left today');
+  String onlyPendingHeader(int count) =>
+      t('শুধু বাকি ${n(count)} জন', 'Only the $count left');
   String get noneMarked => t('কাউকে এখনও মার্ক করা হয়নি', 'Nobody marked yet');
   String markedCount(String label, int count) =>
       t('$label: ${n(count)} জন', '$label: $count');

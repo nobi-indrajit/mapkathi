@@ -65,6 +65,7 @@ class DashboardScreen extends StatelessWidget {
             label: Text(l.markToday),
           ),
         ),
+        _PendingToday(store: store, l: l),
         const SizedBox(height: 14),
         if (store.backupOverdue) ...[
           _BackupReminder(store: store, l: l),
@@ -471,6 +472,134 @@ class _BackupReminder extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Today's leftovers, right under the mark button. It only appears once he has
+/// started marking today, and only for the batches he is marking today, so a
+/// day off never turns into a list of missing entries. Tapping goes straight to
+/// those students with only them on the screen.
+class _PendingToday extends StatelessWidget {
+  final AppStore store;
+  final L l;
+
+  const _PendingToday({required this.store, required this.l});
+
+  bool _sameDay(DateTime d, DateTime today) =>
+      d.year == today.year && d.month == today.month && d.day == today.day;
+
+  void _open(BuildContext context, String batchId, List<Student> members) {
+    Navigator.of(context).push(appRoute<void>(DailyMarkingScreen(
+      initialBatchId: batchId,
+      onlyIds: members.map((s) => s.id).toList(),
+    )));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final today = DateTime.now();
+
+    // A batch counts as taught today once somebody in it has an entry today.
+    final batchesToday = <String>{};
+    for (final s in store.students) {
+      if (s.behaviour.any((e) => _sameDay(e.date, today))) batchesToday.add(s.batchId);
+    }
+    if (batchesToday.isEmpty) return const SizedBox.shrink();
+
+    final todayDay = DateTime(today.year, today.month, today.day);
+    final byBatch = <String, List<Student>>{};
+    for (final s in store.students) {
+      if (!batchesToday.contains(s.batchId)) continue;
+      // Someone who joined after today was not in this class to be marked.
+      if (DateTime(s.joined.year, s.joined.month, s.joined.day).isAfter(todayDay)) continue;
+      if (s.behaviour.any((e) => _sameDay(e.date, today))) continue;
+      byBatch.putIfAbsent(s.batchId, () => []).add(s);
+    }
+    if (byBatch.isEmpty) return const SizedBox.shrink();
+
+    final total = byBatch.values.fold<int>(0, (a, list) => a + list.length);
+    final single = byBatch.length == 1 ? byBatch.keys.first : null;
+
+    void openSheet() {
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (ctx) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                child: Text(l.pendingTodaySheetTitle,
+                    style: Theme.of(ctx)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+              ),
+              for (final entry in byBatch.entries)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                  leading: const Icon(Icons.groups_rounded, size: 20),
+                  title: Text(store.batchName(entry.key, l)),
+                  trailing: Text(l.people(entry.value.length),
+                      style: Theme.of(ctx)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _open(context, entry.key, entry.value);
+                  },
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: SoftCard(
+        onTap: () {
+          if (single != null) {
+            _open(context, single, byBatch[single]!);
+          } else {
+            openSheet();
+          }
+        },
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          children: [
+            Icon(Icons.pending_actions_rounded, size: 20, color: scheme.tertiary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                      l.pendingTodayTitle(
+                          total, single == null ? null : store.batchName(single, l)),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(l.pendingTodaySub,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+          ],
+        ),
       ),
     );
   }

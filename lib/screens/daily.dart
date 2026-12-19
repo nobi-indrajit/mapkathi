@@ -9,7 +9,12 @@ import '../widgets.dart';
 class DailyMarkingScreen extends StatefulWidget {
   final String? initialBatchId;
 
-  const DailyMarkingScreen({super.key, this.initialBatchId});
+  /// When set, the screen only shows and saves these students - used when he
+  /// comes in from the "still to mark" line, so the ones already marked today
+  /// are not entered a second time.
+  final List<String>? onlyIds;
+
+  const DailyMarkingScreen({super.key, this.initialBatchId, this.onlyIds});
 
   @override
   State<DailyMarkingScreen> createState() => _DailyMarkingScreenState();
@@ -37,7 +42,12 @@ class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
   }
 
   List<Student> _students(AppStore store) {
-    final list = _batchId.isEmpty ? [...store.students] : store.studentsOfBatch(_batchId);
+    var list = _batchId.isEmpty ? [...store.students] : store.studentsOfBatch(_batchId);
+    final only = widget.onlyIds;
+    if (only != null) {
+      final set = only.toSet();
+      list = list.where((s) => set.contains(s.id)).toList();
+    }
     list.sort((a, b) => a.name.compareTo(b.name));
     return list;
   }
@@ -112,7 +122,7 @@ class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
       ),
       body: Column(
         children: [
-          if (store.batches.isNotEmpty)
+          if (store.batches.isNotEmpty && widget.onlyIds == null)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
@@ -131,6 +141,26 @@ class _DailyMarkingScreenState extends State<DailyMarkingScreen> {
                       onSelected: (_) => setState(() => _batchId = b.id),
                     ),
                   ],
+                ],
+              ),
+            ),
+          if (widget.onlyIds != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+              child: Row(
+                children: [
+                  Icon(Icons.pending_actions_rounded, size: 16, color: scheme.tertiary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                        '${store.batchName(_batchId, l)} • ${l.onlyPendingHeader(students.length)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                  ),
                 ],
               ),
             ),
