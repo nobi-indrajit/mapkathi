@@ -124,6 +124,9 @@ String buildParentReport(Student s, String batchName, L l,
     final joined = shownDays.length == 1
         ? shownDays.first
         : '${shownDays.sublist(0, shownDays.length - 1).join(', ')} ও ${shownDays.last}';
+    // A heading of its own, so the absence never reads as another item under
+    // "needs more attention".
+    behaviour.add(bn ? 'উপস্থিতি:' : 'Attendance:');
     if (bn) {
       behaviour.add(rest > 0
           ? '• $joined তারিখে ক্লাসে উপস্থিত ছিলেন না, আরও ${l.n(rest)} দিন অনুপস্থিত ছিলেন।'
