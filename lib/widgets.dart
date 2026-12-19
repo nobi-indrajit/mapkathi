@@ -197,12 +197,18 @@ class Sparkline extends StatelessWidget {
   final List<double> values; // 1..5
   final double height;
 
-  const Sparkline(this.values, {super.key, this.height = 46});
+  /// A date under each end, so three dots cannot read as three days or three
+  /// months. Only drawn when both ends are known.
+  final String? startLabel;
+  final String? endLabel;
+
+  const Sparkline(this.values,
+      {super.key, this.height = 46, this.startLabel, this.endLabel});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return SizedBox(
+    final line = SizedBox(
       height: height,
       width: double.infinity,
       child: CustomPaint(
@@ -213,6 +219,25 @@ class Sparkline extends StatelessWidget {
           grid: scheme.outlineVariant.withOpacity(0.4),
         ),
       ),
+    );
+    if (startLabel == null || endLabel == null) return line;
+    final style = Theme.of(context)
+        .textTheme
+        .labelSmall
+        ?.copyWith(color: scheme.onSurfaceVariant);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        line,
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Text(startLabel!, style: style),
+            const Spacer(),
+            Text(endLabel!, style: style),
+          ],
+        ),
+      ],
     );
   }
 }

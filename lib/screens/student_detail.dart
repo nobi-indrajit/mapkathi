@@ -166,12 +166,23 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                           .bodySmall
                           ?.copyWith(color: scheme.onSurfaceVariant)),
                   const SizedBox(height: 6),
-                  Sparkline(behaviour
-                      .where((b) => b.hasRating)
-                      .toList()
-                      .reversed
-                      .map((b) => b.rating!)
-                      .toList()),
+                  Sparkline(
+                      behaviour
+                          .where((b) => b.hasRating)
+                          .toList()
+                          .reversed
+                          .map((b) => b.rating!)
+                          .toList(),
+                      startLabel: l.shortDate(behaviour
+                          .where((b) => b.hasRating)
+                          .toList()
+                          .last
+                          .date),
+                      endLabel: l.shortDate(behaviour
+                          .where((b) => b.hasRating)
+                          .toList()
+                          .first
+                          .date)),
                 ],
                 const SizedBox(height: 16),
                 SizedBox(
